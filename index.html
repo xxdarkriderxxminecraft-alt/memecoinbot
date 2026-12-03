@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiefsee Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: dichtes Handelsterminal, nüchtern, schnell lesbar, jede Zahl erklärt sich
+   IDEA: ein Sonar-Pult für die Tiefsee der Low-Caps: Scanner links, Ziel in der Mitte, Bot rechts
+   PICTURE: der Live-Chart des gewählten Coins mit Ein- und Ausstiegsmarken, daneben die Score-Zerlegung
+   COLOUR and TYPE: Tiefsee-Graphit, Tiefenblau, Kauf grün, Verkauf rot, Akzent Korallenorange; Manrope + JetBrains Mono für Zahlen
+   LAYOUT: drei Spalten über volle Höhe, unten Journal und Kriterien; unter 1100px gestapelt */
+:root{color-scheme:dark;--bg:#080b10;--p1:#0e131b;--p2:#131a24;--p3:#1a2330;--ln:#223042;--ink:#dfe7f1;--mut:#7f8fa3;--dim:#56657a;
+--up:#2fd08a;--dn:#ff5468;--ac:#ff8a5c;--blu:#5aa8ff;--warn:#f5c04a;--r:8px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip}
+.num,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--p2);border-radius:6px;padding:6px 10px;min-height:32px}
+button:hover{border-color:#34465f;background:var(--p3)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blu);outline-offset:1px}
+input,select{background:var(--p1);border:1px solid var(--ln);border-radius:6px;padding:5px 8px;min-height:32px;width:100%}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.warn{color:var(--warn)}
+header{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--ln);background:var(--p1);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;letter-spacing:.2px}
+.brand svg{width:26px;height:26px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;background:var(--p2);border:1px solid var(--ln);font-size:12px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}.dot.on{background:var(--up);box-shadow:0 0 8px var(--up)}.dot.sim{background:var(--warn)}
+.kpis{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+.kpi{display:flex;flex-direction:column;line-height:1.15}.kpi b{font-size:15px}.kpi span{font-size:11px;color:var(--mut)}
+.botbtn{font-weight:700;padding:7px 14px}.botbtn.on{background:#123326;border-color:var(--up);color:var(--up)}
+.grid{display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(0,2fr) minmax(300px,1.1fr);gap:1px;background:var(--ln);height:calc(100vh - 53px - 280px);min-height:560px}
+.col{background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ln);background:var(--p1);font-weight:700;flex-wrap:wrap}
+.ph small{font-weight:500;color:var(--mut)}
+.chips{display:flex;gap:4px;margin-left:auto}
+.chip{padding:2px 8px;min-height:26px;font-size:12px;border-radius:99px}
+.chip.act{background:var(--p3);border-color:var(--blu);color:#cfe4ff}
+.scroll{overflow:auto;flex:1}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;padding:8px 12px;border-bottom:1px solid #151d28;cursor:pointer;align-items:center}
+.row:hover{background:var(--p1)}.row.sel{background:#121d2b;box-shadow:inset 3px 0 0 var(--blu)}
+.av{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#0b0f14}
+.rt{display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.rt b{font-size:13px}.rt .mut{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.rs{display:flex;gap:9px;font-size:11px;color:var(--mut);white-space:nowrap;margin-top:2px;flex-wrap:wrap}
+.rs i{font-style:normal;color:var(--ink)}
+.flags{display:flex;gap:3px;margin-top:3px}
+.fl{font-size:10px;padding:0 4px;border-radius:3px;border:1px solid var(--ln);color:var(--mut)}
+.fl.ok{color:var(--up);border-color:#1d4a37}.fl.bad{color:var(--dn);border-color:#5a2230}.fl.q{color:var(--warn);border-color:#4d4020}
+.sc{width:46px;text-align:center;border-radius:6px;padding:4px 0;font-weight:800;font-size:14px}
+.sc small{display:block;font-size:9px;font-weight:600;opacity:.85}
+.v-buy{background:#12392a;color:var(--up)}.v-watch{background:#2d2a17;color:var(--warn)}.v-weak{background:var(--p2);color:var(--mut)}.v-block{background:#3a1520;color:var(--dn)}.v-pend{background:var(--p2);color:var(--blu)}
+.det{padding:10px 14px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1}
+.dh{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;line-height:1.05}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+.st{background:var(--p1);border:1px solid var(--ln);border-radius:var(--r);padding:6px 8px}
+.st span{display:block;font-size:10.5px;color:var(--mut)}.st b{font-size:13.5px;white-space:nowrap}
+.fig{position:relative;min-height:250px;flex:1;background:var(--p1);border:1px solid var(--ln);border-radius:var(--r)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:var(--r);padding:9px 11px}
+.card h3{margin:0 0 6px;font-size:12.5px;display:flex;justify-content:space-between}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:5px 0;font-size:12px}
+.trk{height:7px;background:var(--p3);border-radius:4px;overflow:hidden}.trk div{height:100%;border-radius:4px}
+.notes{font-size:11px;color:var(--mut);margin:-2px 0 4px 104px}
+.chk{display:flex;gap:7px;font-size:12px;padding:2px 0}.chk em{font-style:normal;width:14px;text-align:center;font-weight:800}
+.trade{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.trade input{width:90px}
+.bb{background:#12392a;border-color:#1e5a41;color:var(--up);font-weight:700}.bs{background:#3a1520;border-color:#5a2230;color:var(--dn);font-weight:700}
+.pos{padding:8px 12px;border-bottom:1px solid #151d28;cursor:pointer}
+.pos:hover{background:var(--p1)}
+.pos .l1{display:flex;justify-content:space-between;font-weight:700}
+.pos .l2{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:2px;gap:6px;flex-wrap:wrap}
+.prog{height:4px;background:var(--p3);border-radius:2px;margin-top:5px;position:relative}
+.prog div{position:absolute;top:0;bottom:0;border-radius:2px}
+.log{font-size:11.5px;padding:6px 12px;border-bottom:1px solid #121a24;display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px}
+.log .t{color:var(--dim)}
+.bottom{height:280px;display:flex;flex-direction:column;border-top:1px solid var(--ln);background:var(--bg)}
+.tabs{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--ln);background:var(--p1);overflow-x:auto}
+.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:6px 12px;font-weight:700;color:var(--mut)}
+.tab.act{color:var(--ink);border-bottom-color:var(--ac)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{position:sticky;top:0;background:var(--p1);color:var(--mut);font-weight:600;text-align:right;padding:6px 8px;white-space:nowrap;border-bottom:1px solid var(--ln)}
+td{padding:5px 8px;text-align:right;border-bottom:1px solid #121a24;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.pane{display:none;overflow:auto;flex:1}.pane.act{display:block}
+.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;padding:12px}
+.crit .card p,.crit .card li{font-size:12px;color:#b8c5d4;margin:3px 0}
+.crit ul{margin:0;padding-left:16px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px;padding:12px}
+.set label{font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.empty{padding:26px 16px;color:var(--mut);text-align:center;font-size:12.5px}
+.banner{padding:7px 14px;background:#1c1710;border-bottom:1px solid #3d3120;color:#f0d9a8;font-size:12px}
+.banner b{color:var(--ac)}
+@media(max-width:1100px){.grid{grid-template-columns:1fr;height:auto}.col{max-height:none}.col .scroll{max-height:420px}.fig{min-height:280px}.bottom{height:auto}.pane{max-height:460px}}
+@media(max-width:600px){.two{grid-template-columns:1fr}.kpis{gap:10px;margin-left:0}.kpi b{font-size:13px}.bar{grid-template-columns:80px minmax(0,1fr) 40px}.notes{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#5aa8ff" stroke-width="1.5" opacity=".5"/><circle cx="16" cy="16" r="9" fill="none" stroke="#5aa8ff" stroke-width="1.5" opacity=".75"/><circle cx="16" cy="16" r="3.4" fill="#ff8a5c"/><path d="M16 16 L28 9" stroke="#ff8a5c" stroke-width="1.8" stroke-linecap="round"/></svg>Tiefsee Terminal</div>
+  <span class="pill" id="modePill"><span class="dot" id="modeDot"></span><span id="modeTxt">Starte…</span></span>
+  <span class="pill">SOL <b class="num" id="solPx">–</b></span>
+  <span class="pill" title="Kurse direkt von der Blockchain"><span id="rtTxt">Echtzeit: aus</span></span>
+  <div class="kpis">
+    <div class="kpi"><b class="num" id="kEq">–</b><span>Demo-Equity (Liquidationswert)</span></div>
+    <div class="kpi"><b class="num" id="kPnl">–</b><span>Gesamt-PnL</span></div>
+    <div class="kpi"><b class="num" id="kWin">–</b><span>Trefferquote</span></div>
+    <div class="kpi"><b class="num" id="kFees">–</b><span>Kosten (Fees + Slippage)</span></div>
+  </div>
+  <button class="botbtn" id="botBtn">Bot: AUS</button>
+</header>
+<div class="banner" id="banner"><b>Nur Demo-Geld.</b> Keine Wallet, keine Keys, keine echten Orders. Jeder Trade wird mit Preis-Impact, Slippage, Fees und Latenz simuliert.</div>
+
+<div class="grid">
+  <section class="col">
+    <div class="ph">Scanner <small id="scanInfo"></small>
+      <div class="chips" id="chips">
+        <button class="chip act" data-f="all">Alle</button><button class="chip" data-f="buy">Signal</button><button class="chip" data-f="curve">Curve</button><button class="chip" data-f="amm">Graduiert</button><button class="chip" data-f="block">Blockiert</button>
+      </div>
+    </div>
+    <div class="scroll" id="list"><div class="empty">Suche nach neuen Coins…</div></div>
+  </section>
+
+  <section class="col">
+    <div class="det" id="detail"><div class="empty">Wähle links einen Coin aus.</div></div>
+  </section>
+
+  <section class="col">
+    <div class="ph">Offene Positionen <small id="posInfo"></small></div>
+    <div class="scroll" id="positions" style="flex:0 1 auto;max-height:45%"><div class="empty">Keine offenen Positionen.</div></div>
+    <div class="ph">Bot-Protokoll <small>warum er kauft, hält oder verkauft</small></div>
+    <div class="scroll" id="log"></div>
+  </section>
+</div>
+
+<section class="bottom">
+  <div class="tabs" id="tabs">
+    <button class="tab act" data-p="pj">Journal</button>
+    <button class="tab" data-p="pk">Kriterien &amp; Recherche</button>
+    <button class="tab" data-p="ps">Bot &amp; Simulation</button>
+  </div>
+  <div class="pane act" id="pj"><table><thead><tr><th>Zeit</th><th>Coin</th><th>Seite</th><th>Grund</th><th>SOL</th><th>Erwartet</th><th>Ausgeführt</th><th>Impact</th><th>Slippage</th><th>Fees SOL</th><th>Latenz</th><th>PnL SOL</th></tr></thead><tbody id="jr"></tbody></table></div>
+  <div class="pane" id="pk"><div class="crit" id="crit"></div></div>
+  <div class="pane" id="ps"><div class="set" id="settings"></div></div>
+</section>
+
+<script src="engine.js"></script>
+<script>
+{
+/* ================= Rendering ================= */
+function avatar(c){const h=hue(c.sym||c.addr);return`<div class="av" style="background:hsl(${h} 70% 62%)">${esc((c.sym||'?').slice(0,3))}</div>`}
+function flagsHtml(c){
+  const s=c.safe,f=(ok,lab,tip)=>`<span class="fl ${ok===true?'ok':ok===false?'bad':'q'}" title="${esc(tip)}">${lab}</span>`;
+  return f(s.mint===false?true:s.mint===true?false:null,'Mint','Mint-Authority')+f(s.freeze===false?true:s.freeze===true?false:null,'Frz','Freeze-Authority')+
+   f(c.stage==='curve'?true:s.lp==null?null:s.lp>=95,'LP','LP gesperrt/verbrannt')+f(s.top10==null?null:s.top10<=25,'T10'+(s.top10!=null?' '+s.top10.toFixed(0)+'%':''),'Top-10-Holder')+
+   f(s.insiders==null?null:s.insiders<15,'Bndl','Bundles/Insider')+f(s.dev==null?null:s.dev<=8,'Dev','Dev-Anteil');
+}
+function renderList(){
+  const arr=[...ST.coins.values()].filter(c=>c.mcap>0&&(c.mcap<=S.maxMcap||ST.pos.find(p=>p.addr===c.addr)));
+  const f=ST.filter;
+  const vis=arr.filter(c=>f==='all'?c.verdict!=='block':f==='buy'?c.verdict==='buy':f==='curve'?c.stage==='curve'&&c.verdict!=='block':f==='amm'?c.stage==='amm'&&c.verdict!=='block':c.verdict==='block')
+    .sort((a,b)=>(b.verdict==='buy')-(a.verdict==='buy')||(b.score||0)-(a.score||0)).slice(0,80);
+  $('#scanInfo').textContent=arr.length+' Coins, '+arr.filter(c=>c.verdict==='block').length+' blockiert';
+  $('#list').innerHTML=vis.length?vis.map(c=>`<div class="row ${c.addr===ST.sel?'sel':''}" data-a="${esc(c.addr)}">${avatar(c)}
+   <div><div class="rt"><b>${esc(c.sym)}</b><span class="mut">${esc(c.name)}</span></div>
+   <div class="rs"><span>MC <i class="num">${fUsd(c.mcap)}</i></span><span>Liq <i class="num">${fUsd(c.liqUsd)}</i></span><span class="num ${cls(c.chg.m5)}">${fPct(c.chg.m5,0)}</span><span>${fAge(now()-c.createdAt)}</span>${c.stage==='curve'&&c.progress!=null?`<span>Curve ${c.progress.toFixed(0)}%</span>`:'<span>graduiert</span>'}</div>
+   <div class="flags">${flagsHtml(c)}</div></div>
+   <div class="sc v-${c.verdict}">${c.score??'–'}<small>${VLAB[c.verdict]}</small></div></div>`).join(''):`<div class="empty">${f==='buy'?'Gerade erfüllt kein Coin alle Kriterien. Das ist normal: die meisten Low-Caps fallen durch.':'Keine Coins in dieser Ansicht.'}</div>`;
+}
+function renderDetail(){
+  const c=ST.coins.get(ST.sel);const el=$('#detail');
+  if(!c){el.innerHTML='<div class="empty">Wähle links einen Coin aus.</div>';return}
+  if(!c.parts){el.innerHTML='<div class="empty">Lade Coin…</div>';el.dataset.a='';return}
+  const p=ST.pos.find(x=>x.addr===c.addr);
+  const cols={safe:'#5aa8ff',liq:'#7dd3fc',mom:'#ff8a5c',org:'#2fd08a',soc:'#c084fc',time:'#f5c04a'};
+  const chk=(ok,txt)=>`<div class="chk"><em class="${ok===true?'up':ok===false?'dn':'warn'}">${ok===true?'✓':ok===false?'✕':'?'}</em><span>${esc(txt)}</span></div>`;
+  const s=c.safe;
+  el.innerHTML=`<div class="dh">${avatar(c)}<div><h2>${esc(c.sym)} <span class="mut" style="font-size:14px;font-weight:600">${esc(c.name)}</span></h2>
+   <div class="mut mono" style="font-size:11px">${esc(c.addr.slice(0,6)+'…'+c.addr.slice(-6))} · ${esc(c.dex)} · ${c.stage==='curve'?'Bonding Curve':'graduiert'}${c.url?` · <a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:var(--blu)">DexScreener</a>`:''}${c.sim?' · simulierter Coin':''}</div></div>
+   <div style="margin-left:auto" class="sc v-${c.verdict}" title="Gesamtscore">${c.score??'–'}<small>${VLAB[c.verdict]}</small></div></div>
+  <div class="stats">
+   <div class="st"><span>Preis</span><b class="num">$${fPx(c.price)}</b></div><div class="st"><span>Market Cap</span><b class="num">${fUsd(c.mcap)}</b></div>
+   <div class="st"><span>Liquidität</span><b class="num">${fUsd(c.liqUsd)}</b></div><div class="st"><span>5 Min.</span><b class="num ${cls(c.chg.m5)}">${fPct(c.chg.m5)}</b></div>
+   <div class="st"><span>1 Std.</span><b class="num ${cls(c.chg.h1)}">${fPct(c.chg.h1)}</b></div><div class="st"><span>Käufe/Verk. 5m</span><b class="num">${c.tx.m5.b}/${c.tx.m5.s}</b></div>
+   <div class="st"><span>Holder</span><b class="num">${s.holders??'–'}</b></div><div class="st"><span>Nachfrage</span><b class="num ${c.demand>=60?'up':c.demand<30?'dn':''}">${c.demand??'–'}/100</b></div><div class="st"><span>Alter</span><b class="num">${fAge(now()-c.createdAt)}</b></div>
+  </div>
+  <div class="fig" style="min-height:230px"><canvas id="cv"></canvas></div>
+  <div class="trade"><input id="amt" type="number" step="0.05" min="0.01" value="${Math.min(S.maxPosSol,0.25)}" aria-label="Betrag in SOL"><span class="mut">SOL</span>
+   <button class="bb" id="mBuy">Demo-Kauf</button>${p?`<button class="bs" data-sf="0.5" id="mS50">50% verkaufen</button><button class="bs" data-sf="1" id="mS100">Alles verkaufen</button>`:''}
+   <span class="mut" id="qInfo" style="font-size:11.5px"></span></div>
+  <div class="two">
+   <div class="card"><h3>Score-Zerlegung <span class="num">${c.score??'–'}/100 · Kauf ab ${S.entryScore}</span></h3>
+    ${c.parts.map(x=>`<div class="bar"><span>${x.label}</span><div class="trk"><div style="width:${Math.min(100,x.pts/x.max*100)}%;background:${cols[x.key]}"></div></div><span class="num" style="text-align:right">${Math.min(x.pts,x.max)}/${x.max}</span></div>${x.notes.length?`<div class="notes">${esc(x.notes.join(' · '))}</div>`:''}`).join('')}
+   </div>
+   <div class="card"><h3>Rugpull-Check <span class="${c.hard.length?'dn':'up'}">${c.hard.length?'blockiert':s.loaded||c.sim?'bestanden':'läuft…'}</span></h3>
+    ${chk(s.mint===false?true:s.mint===true?false:null,'Mint-Authority entzogen')}
+    ${chk(s.freeze===false?true:s.freeze===true?false:null,'Freeze-Authority entzogen')}
+    ${chk(c.stage==='curve'?true:s.lp==null?null:s.lp>=95,c.stage==='curve'?'Bonding Curve: kein LP-Abzug möglich':'LP verbrannt/gesperrt: '+(s.lp==null?'?':s.lp.toFixed(0)+'%'))}
+    ${chk(s.top10==null?null:s.top10<=25,'Top-10-Holder ≤ 25%: '+(s.top10==null?'?':s.top10.toFixed(1)+'%'))}
+    ${chk(s.topOne==null?null:s.topOne<=12,'Größte Wallet ≤ 12%: '+(s.topOne==null?'?':s.topOne.toFixed(1)+'%'))}
+    ${chk(s.insiders==null?null:s.insiders<15,'Bundles/Insider < 15%: '+(s.insiders==null?'?':s.insiders.toFixed(1)+'%'))}
+    ${chk(s.dev==null?null:s.dev<=8,'Dev-Anteil ≤ 8%: '+(s.dev==null?'?':s.dev.toFixed(1)+'%'))}
+    ${chk(c.stage==='curve'?null:c.mcap?c.liqUsd/c.mcap>=.08:null,'Liquidität ≥ 8% der Market Cap')}
+    ${(c.wait||[]).map(h=>`<div class="chk" style="color:var(--blu)"><em>⏸</em><span>${esc(h)}</span></div>`).join('')}
+    ${c.hard.map(h=>`<div class="chk dn"><em>!</em><span>${esc(h)}</span></div>`).join('')}
+    ${c.soft.map(h=>`<div class="chk warn"><em>~</em><span>${esc(h)}</span></div>`).join('')}
+   </div></div>`;
+  const amt=$('#amt'),qi=$('#qInfo');
+  const upd=()=>{const v=+amt.value;if(!(v>0)){qi.textContent='';return}const q=quoteBuy(c,v);const fee=v*(feePct(c)+S.platFee/100)+txCost();qi.textContent='Impact '+(q.impact*100).toFixed(2)+'% · Kosten ≈ '+fee.toFixed(4)+' SOL · Toleranz '+S.slipBuy+'%'};
+  amt.addEventListener('input',upd);upd();
+  $('#mBuy').onclick=()=>{const v=+amt.value;if(v>0)buy(c,v,'Manueller Demo-Kauf')};
+  el.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{const pp=ST.pos.find(x=>x.addr===c.addr);if(pp)sell(pp,+b.dataset.sf,'Manueller Verkauf')});
+  drawChart();
+}
+function drawChart(){
+  const cv=$('#cv');if(!cv)return;const c=ST.coins.get(ST.sel);if(!c)return;
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;
+  const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const h=c.hist;if(h.length<2){g.fillStyle='#7f8fa3';g.font='12px Manrope';g.fillText('Sammle Kursdaten…',14,24);return}
+  const span=Math.max(60000,h[h.length-1].t-h[0].t), bucket=span>1800000?60000:span>600000?20000:span>180000?10000:5000;
+  const cs=[];for(const x of h){const k=Math.floor(x.t/bucket);let l=cs[cs.length-1];if(!l||l.k!==k){l={k,o:l?l.c:x.p,h:x.p,l:x.p,c:x.p};l.h=Math.max(l.h,l.o);l.l=Math.min(l.l,l.o);cs.push(l)}l.h=Math.max(l.h,x.p);l.l=Math.min(l.l,x.p);l.c=x.p}
+  const vis=cs.slice(-Math.max(20,Math.floor((W-60)/7)));
+  let lo=Math.min(...vis.map(x=>x.l)),hi=Math.max(...vis.map(x=>x.h));if(hi===lo){hi*=1.01;lo*=.99}
+  const pad=10,R=58,ch=H-pad*2-14,cw=(W-R-pad)/vis.length;
+  const Y=v=>pad+(1-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)))*ch;
+  g.strokeStyle='#1a2330';g.fillStyle='#56657a';g.font='10px JetBrains Mono';g.lineWidth=1;
+  for(let i=0;i<=4;i++){const v=Math.exp(Math.log(lo)+(Math.log(hi)-Math.log(lo))*i/4);const y=Y(v);g.beginPath();g.moveTo(pad,y);g.lineTo(W-R,y);g.stroke();if(W>420)g.fillText(fUsd(v*SUPPLY),W-R+6,y+3)}
+  vis.forEach((x,i)=>{const cx=pad+i*cw+cw/2,up=x.c>=x.o;g.strokeStyle=g.fillStyle=up?'#2fd08a':'#ff5468';g.beginPath();g.moveTo(cx,Y(x.h));g.lineTo(cx,Y(x.l));g.stroke();const y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));g.fillRect(cx-Math.max(1,cw*.32),y1,Math.max(2,cw*.64),Math.max(1,y2-y1))});
+  // Ein-/Ausstiege
+  const t0=vis[0].k*bucket;
+  for(const t of ST.trades.filter(x=>x.addr===c.addr&&x.ex>0)){if(t.t<t0)continue;const i=Math.floor(t.t/bucket)-vis[0].k;if(i<0||i>=vis.length)continue;const cx=pad+i*cw+cw/2;const py=Y(t.ex*ST.solUsd);const buyS=t.side==='KAUF';g.fillStyle=buyS?'#2fd08a':'#ff8a5c';g.beginPath();if(buyS){g.moveTo(cx,py+4);g.lineTo(cx-6,py+14);g.lineTo(cx+6,py+14)}else{g.moveTo(cx,py-4);g.lineTo(cx-6,py-14);g.lineTo(cx+6,py-14)}g.fill()}
+  const p=ST.pos.find(x=>x.addr===c.addr);
+  if(p&&p.tok>0){const ent=p.cost/p.tok*ST.solUsd;if(ent>lo&&ent<hi){g.setLineDash([4,4]);g.strokeStyle='#5aa8ff';g.beginPath();g.moveTo(pad,Y(ent));g.lineTo(W-R,Y(ent));g.stroke();g.setLineDash([]);g.fillStyle='#5aa8ff';g.fillText('Einstieg inkl. Kosten',pad+4,Y(ent)-4)}}
+  g.fillStyle='#56657a';g.font='10px Manrope';g.fillText('Kerzen à '+bucket/1000+'s · Achse = Market Cap',pad,H-4);
+}
+function renderPositions(){
+  $('#posInfo').textContent=ST.pos.length+'/'+S.maxPos;
+  $('#positions').innerHTML=ST.pos.length?ST.pos.map(p=>{const c=ST.coins.get(p.addr);const v=markValue(p,c);const g=p.cost?(v/p.cost-1)*100:0;const pk=(p.peak-1)*100;
+   const lo=-S.sl,hi=Math.max(S.tp2,pk+20),X=v=>clamp((v-lo)/(hi-lo)*100,0,100);
+   const st=p.bundled&&!p.trailOn?'Bundle-Coin: Stop −'+S.slBundle+'%, raus wenn Bundler verkaufen':p.trailOn?'Trailing aktiv, Stopp bei −'+((pk>=150?S.trailTight:S.trail))+'% vom Hoch':g<0?'Stop-Loss bei −'+S.sl+'%':'Hält: These intakt (Score '+(c?.score??'–')+')';
+   return`<div class="pos" data-a="${esc(p.addr)}"><div class="l1"><span>${esc(p.sym)}</span><span class="num ${cls(g)}">${fPct(g)} · ${fSol(v-p.cost)} SOL</span></div>
+    <div class="l2"><span>Wert ${fSol(v)} SOL (netto)</span><span>Hoch ${fPct(pk,0)}</span><span>${fAge(now()-p.t0)}</span></div>
+    <div class="l2"><span>${esc(st)}</span>${p.tp1?'<span>TP1 ✓</span>':''}${p.tp2?'<span>TP2 ✓</span>':''}</div>
+    <div class="prog"><div style="left:${X(Math.min(0,g))}%;width:${Math.abs(X(g)-X(0))}%;background:${g>=0?'var(--up)':'var(--dn)'}"></div><div style="left:${X(0)}%;width:1px;background:#56657a"></div></div></div>`}).join(''):'<div class="empty">Keine offenen Positionen.'+(ST.bot?' Der Bot wartet auf ein Signal.':' Schalte den Bot ein oder kaufe manuell.')+'</div>';
+}
+function renderLog(){
+  $('#log').innerHTML=ST.log.slice(0,120).map(l=>`<div class="log"><span class="t num">${fTime(l.t)}</span><span class="${l.kind==='buy'?'up':l.kind==='bad'?'dn':''}">${esc(l.msg)}</span></div>`).join('')||'<div class="empty">Noch keine Aktivität.</div>';
+}
+function renderJournal(){
+  $('#jr').innerHTML=ST.trades.slice(0,150).map(t=>`<tr><td class="num">${fTime(t.t)}</td><td><b>${esc(t.sym)}</b></td><td class="${t.side.startsWith('KAUF')?'up':'dn'}">${esc(t.side)}</td><td style="text-align:left;max-width:280px;overflow:hidden;text-overflow:ellipsis" title="${esc(t.reason)}">${esc(t.reason)}</td>
+  <td class="num">${t.sol?fSol(t.sol):'–'}</td><td class="num">${fPx(t.exp*ST.solUsd)}</td><td class="num">${t.ex?fPx(t.ex*ST.solUsd):'–'}</td><td class="num">${t.imp?t.imp.toFixed(2)+'%':'–'}</td><td class="num ${t.slip>1?'warn':''}">${t.slip.toFixed(2)}%</td><td class="num">${t.fees.toFixed(4)}</td><td class="num">${t.lat} ms</td><td class="num ${cls(t.pnl)}">${t.pnl==null?'–':fSol(t.pnl)}</td></tr>`).join('')||'<tr><td colspan="12" class="mut" style="text-align:center;padding:20px">Noch keine Trades.</td></tr>';
+}
+function renderKpis(){
+  const eq=equity(),pnl=eq-S.startSol;
+  $('#kEq').textContent=fSol(eq,3)+' SOL';$('#kPnl').textContent=(pnl>=0?'+':'')+fSol(pnl,3)+' SOL';$('#kPnl').className='num '+cls(pnl);
+  const n=ST.wins+ST.losses;$('#kWin').textContent=n?Math.round(ST.wins/n*100)+'% ('+n+')':'–';
+  $('#kFees').textContent=(ST.feesPaid+ST.slipCost).toFixed(3)+' SOL';
+  $('#solPx').textContent='$'+ST.solUsd.toFixed(2);
+  const b=$('#botBtn');b.textContent='Bot: '+(ST.bot?'AN':'AUS');b.classList.toggle('on',ST.bot);
+}
+function render(){
+  renderKpis();renderList();renderPositions();
+  if(dirty.log){renderLog();dirty.log=false}
+  if(dirty.all){renderJournal();dirty.all=false}
+  const c=ST.coins.get(ST.sel);
+  if(c&&$('#detail').dataset.a===ST.sel&&!document.activeElement?.closest('#detail')){refreshDetailLight(c)}else if($('#detail').dataset.a!==ST.sel){$('#detail').dataset.a=ST.sel||'';renderDetail()}
+}
+let detailT=0;
+function refreshDetailLight(c){if(now()-detailT>2500){detailT=now();const a=$('#amt')?.value;renderDetail();if(a&&$('#amt')){$('#amt').value=a}}else drawChart()}
+
+/* ================= Kriterien-Text ================= */
+$('#crit').innerHTML=[
+ ['Harte Ausschlüsse (Rug-Schutz)',`<ul><li><b>Mint-Authority aktiv:</b> Dev kann neue Tokens drucken und den Pool leer verkaufen.</li><li><b>Freeze-Authority aktiv:</b> Dev kann Wallets einfrieren, du kannst nicht verkaufen (Honeypot).</li><li><b>LP nicht verbrannt/gesperrt (&lt;80%):</b> Liquidität kann jederzeit abgezogen werden. Bei pump.fun-Graduation wird LP automatisch verbrannt.</li><li><b>Top-10-Wallets &gt;30%</b> oder <b>eine Wallet &gt;12%</b> (ohne LP/Curve).</li><li><b>Bundles/Insider:</b> Dev kauft beim Launch mit vielen Wallets, um Verteilung vorzutäuschen. Modus „mit Schutz" (Standard): bis ${S.bundleMax}% erlaubt, aber nur wenn genug Leute rein wollen. Nachfrage-Score 0–100 aus Käufen in 5 Min., Kauf/Verkauf-Verhältnis, Holder-Wachstum, Volumen und Kurs. Bei 25% Bundles braucht er ${S.bundleDemand}, pro weiterem Prozent 1,5 mehr. Positionsgröße 30–80% je nach Nachfrage-Überschuss, Stop-Loss −${S.slBundle}%, enger Trailing-Stop und sofortiger Verkauf, sobald der Bundle-Anteil um ${S.bundleSellPts} Punkte fällt (Bundler verkaufen). RugCheck wird dafür jede Minute neu abgefragt.</li><li><b>Dev hält &gt;8%</b>, Liquidität &lt;8% der Market Cap, MC über deinem Limit, RugCheck-Status „rugged".</li></ul>`],
+ ['Sicherheit (35 Punkte)','<p>Mint 7, Freeze 5, LP 6, Top-10-Verteilung 8 (≤15% voll), Bundles/Insider 5 (&lt;5% voll), Dev-Anteil 4 (≤3% voll). Daten: RugCheck-Report (Authorities, Top-Holder, Insider-Graph, LP-Lock). Auf der Bonding Curve sind Mint und Freeze per Programm entzogen.</p>'],
+ ['Liquidität (15 Punkte)','<p>Graduiert: Liquidität/Market Cap ≥20% voll, 12% gut, 8% Minimum. Dazu absolute Liquidität ≥$10K. Auf der Curve zählt das echte SOL im Programm (≥5 SOL). Unter ~$5K bewegt schon ein kleiner Kauf den Preis um 30%.</p>'],
+ ['Momentum (20 Punkte)','<p>Käufe/Verkäufe 5 Min. zwischen 1,2 und 3 ist gesund. Über 3 wirkt es nach Bots, null Verkäufe nach Honeypot. Preis 5 Min. 0 bis +60% gut, über +150% gilt als parabolisch (FOMO-Top). Positiver 1-Std.-Trend und Volumen 0,3–3× Liquidität. Mehr Volumen wirkt nach Wash-Trading.</p>'],
+ ['Organisches Wachstum (15 Punkte)','<p>Holder-Zahl (≥150 voll) und vor allem Holder-Wachstum pro Minute, das der Bot selbst über die Zeit misst. Viele kleine Käufe sind besser als wenige große. Studie zu 655.770 pump.fun-Tokens (Sept. 2025): nur 0,63% graduieren, stärkster Prädiktor ist schneller Liquiditätsaufbau, Bot-Aktivität senkt die Chancen.</p>'],
+ ['Community & Timing (15 Punkte)',`<p>X/Twitter, Telegram, Website, DexScreener-Profil. Alter 5 Min. bis 3 Std. (vorher dominieren Sniper und Bundles, der Bot kauft frühestens nach ${S.minAge} Min. und nie in eine Kerze mit mehr als +${S.maxChg5}% in 5 Min.). Bevorzugt werden Micro-Caps bis ${fUsd(S.sweetMcap)} (volle Punkte), Limit ${fUsd(S.maxMcap)}. Je kleiner, desto mehr Potenzial, aber auch mehr Risiko: Positionsgröße wird automatisch über das Impact-Limit kleiner. Graduation auf pump.fun liegt bei etwa $69K (85 SOL real in der Curve).</p>`],
+ ['Halte- und Ausstiegslogik',`<ul><li>Sofort raus bei neuem Rug-Signal oder Liquidität −35% seit Einstieg.</li><li>Stop-Loss −${S.sl}% auf den Netto-Liquidationswert (inkl. Fees und Impact).</li><li>Teilverkauf ${S.tp1Pct}% bei +${S.tp1}% (Einsatz zurück), ${S.tp2Pct}% bei +${S.tp2}%.</li><li>Trailing-Stop ab +${S.trailArm}%: ${S.trail}% unter dem Hoch, ab +150% enger (${S.trailTight}%).</li><li>These gebrochen: Score dreimal unter ${S.exitScore} → raus.</li><li>Kein neues Hoch seit ${S.stagMin} Min. und unter +15% → raus. Läuft der Coin weiter, hält der Bot unbegrenzt bis ${S.maxHoldMin} Min.</li></ul>`],
+ ['So wird ausgeführt',`<p>Preis aus dem Pool nach x·y=k: dein Kauf verschiebt den Preis (Impact). Pro Trade: DEX-Fee (Curve ${S.feeCurve}%, PumpSwap ${S.feeSwap}%, Raydium ${S.feeRay}%), Terminal-Fee ${S.platFee}%, Priority Fee + Jito-Tip pro Transaktion. Latenz ${S.latMin}–${S.latMax} ms: im Live-Modus bewegt sich der Preis in dieser Zeit gegen dich, skaliert mit der aktuellen Volatilität. Ist die Abweichung größer als die Slippage-Toleranz, scheitert die Order und das Gas ist trotzdem weg. ${S.failRate}% der Transaktionen scheitern zufällig. Positionsgröße wird so begrenzt, dass der Impact unter ${S.maxImpact}% bleibt.</p>`],
+ ['Quellen','<p><a style="color:var(--blu)" href="https://docs.dexscreener.com/api/reference" target="_blank" rel="noopener">DexScreener API</a> · <a style="color:var(--blu)" href="https://api.rugcheck.xyz/swagger/index.html" target="_blank" rel="noopener">RugCheck API</a> · <a style="color:var(--blu)" href="https://arxiv.org/html/2602.14860v1" target="_blank" rel="noopener">Studie: Erfolg neuer pump.fun-Tokens</a> · <a style="color:var(--blu)" href="https://www.alchemii.io/blog/how-to-verify-a-solana-token" target="_blank" rel="noopener">Solana-Token prüfen</a> · <a style="color:var(--blu)" href="https://www.theblock.co/post/347360/pump-fun-launches-dex-called-pumpswap-to-instantly-migrate-graduated-tokens" target="_blank" rel="noopener">PumpSwap-Migration</a>. Kein Score schützt vollständig: Rugs ohne Warnsignal kommen vor.</p>']
+].map(([h,b])=>`<div class="card"><h3>${h}</h3>${b}</div>`).join('');
+
+/* ================= Einstellungen-UI ================= */
+function renderSettings(){
+  $('#settings').innerHTML=SET_META.map(([g,items])=>`<div class="card" style="grid-column:1/-1"><h3>${g}</h3><div class="set" style="padding:0">${items.map(([k,l])=>`<label>${l}<input type="number" step="any" data-k="${k}" value="${S[k]}"></label>`).join('')}</div></div>`).join('')+
+  `<div class="card" style="grid-column:1/-1"><h3>Helius API-Key (optional, bleibt nur in diesem Browser)</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="hkey" type="password" autocomplete="off" placeholder="Key von dashboard.helius.dev einfügen" style="max-width:420px"><button id="hsave">Speichern</button><span class="mut" id="hinfo"></span></div></div>`+
+  `<div class="card" style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button id="rst">Demo-Konto zurücksetzen</button><button id="defs">Standardwerte</button><span class="mut">Modus: <b id="mInfo"></b>. Änderungen gelten sofort.</span></div>`;
+  $('#settings').querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{const v=+i.value;if(isFinite(v)){S[i.dataset.k]=v;if(REM.on)act('set',{[i.dataset.k]:v});else store.set('set',S)}}));
+  $('#rst').onclick=()=>{const b=$('#rst');if(b.dataset.c&&REM.on){act('reset');b.textContent='Demo-Konto zurücksetzen';delete b.dataset.c}else if(b.dataset.c){Object.assign(ST,{cash:S.startSol,pos:[],trades:[],realized:0,feesPaid:0,slipCost:0,wins:0,losses:0});ST.seen.clear();saveAcct();log('Demo-Konto auf '+S.startSol+' SOL zurückgesetzt');dirty.all=true;b.textContent='Demo-Konto zurücksetzen';delete b.dataset.c}else{b.dataset.c=1;b.textContent='Wirklich zurücksetzen?'}};
+  $('#hinfo').textContent=(REM.on?REM.hasKey:rtKey())?'Key gespeichert, Echtzeit läuft über Helius.':'Ohne Key nutzt der Bot einen öffentlichen Knoten (kann langsamer sein).';
+  $('#hsave').onclick=()=>{const v=$('#hkey').value.trim();if(REM.on){act('helius',{key:v});$('#hkey').value='';$('#hinfo').textContent=v?'Auf dem Server gespeichert. Verbinde neu…':'Key entfernt.';return}try{v?localStorage.setItem('tiefsee_helius',v):localStorage.removeItem('tiefsee_helius')}catch(e){}$('#hkey').value='';$('#hinfo').textContent=v?'Gespeichert. Verbinde neu…':'Key entfernt.';if(RT.ws)RT.ws.close()};
+  $('#defs').onclick=()=>{Object.assign(S,DEF);if(REM.on)act('defaults');else store.set('set',S);renderSettings()};
+  $('#mInfo').textContent=(ST.mode==='live'?'Live-Marktdaten':'Simulierter Markt')+(REM.on?', Bot läuft auf dem Server':'');
+}
+
+/* ================= Events ================= */
+$('#list').addEventListener('click',e=>{const r=e.target.closest('.row');if(r){ST.sel=r.dataset.a;render();if(REM.on)pull()}});
+$('#positions').addEventListener('click',e=>{const r=e.target.closest('.pos');if(r){ST.sel=r.dataset.a;render();if(REM.on)pull()}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;ST.filter=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('act',x===b));renderList()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('act',x===b));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('act',x.id===b.dataset.p))});
+$('#botBtn').onclick=()=>{if(REM.on){act('bot',{on:!ST.bot});return}ST.bot=!ST.bot;store.set('bot',ST.bot);log(ST.bot?'Bot gestartet: kauft ab Score '+S.entryScore+', max. '+S.maxPos+' Positionen.':'Bot gestoppt. Offene Positionen werden nicht mehr automatisch verwaltet.');render()};
+const cvObs=new ResizeObserver(()=>drawChart());cvObs.observe($('#detail'));
+
+/* ================= Server-Modus: Bot läuft auf dem Server, diese Seite zeigt ihn nur an ================= */
+const REM={on:false,eq:null,hasKey:false,rtTxt:'',hist:{addr:null,arr:[]},fail:0,busy:false};
+async function act(path,body){
+  try{const r=await fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.err)log('Server: '+(j.err||('Fehler '+r.status)),'bad');}catch(e){log('Server nicht erreichbar','bad')}
+  pull();
+}
+function applyRemote(d){
+  Object.assign(S,d.S);
+  Object.assign(ST,{mode:d.mode,solUsd:d.solUsd,bot:d.bot,cash:d.cash,pos:d.pos,realized:d.realized,feesPaid:d.feesPaid,slipCost:d.slipCost,wins:d.wins,losses:d.losses,trades:d.trades,log:d.log});
+  REM.eq=d.equity;REM.hasKey=d.hasKey;REM.rtTxt=d.rtTxt;
+  const m=new Map();
+  for(const c of d.coins){c.hist=[];m.set(c.addr,c)}
+  for(const c of d.full){c.hist=[];m.set(c.addr,c)}
+  if(d.hist){if(REM.hist.addr!==d.hist.addr)REM.hist={addr:d.hist.addr,arr:[]};const a=REM.hist.arr;for(const x of d.hist.pts){if(a.length&&a[a.length-1].t>=x.t)a[a.length-1]=x;else a.push(x)}if(a.length>2400)a.splice(0,a.length-2400);const c=m.get(d.hist.addr);if(c)c.hist=a}
+  ST.coins=m;dirty.all=true;dirty.log=true;
+  const pill=$('#rtTxt');if(pill)pill.textContent=REM.rtTxt;
+}
+async function pull(){
+  if(REM.busy)return;REM.busy=true;
+  try{const sel=ST.sel||'';const hf=REM.hist.addr===sel&&REM.hist.arr.length?REM.hist.arr[REM.hist.arr.length-1].t-1:0;
+    const r=await fetch('/api/state?sel='+encodeURIComponent(sel)+'&hf='+hf,{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);applyRemote(await r.json());REM.fail=0;
+    if(!document.hidden)render();
+  }catch(e){REM.fail++;if(REM.fail===3){$('#modeDot').className='dot';$('#modeTxt').textContent='SERVER NICHT ERREICHBAR · versuche erneut…'}}
+  finally{REM.busy=false}
+}
+async function detectRemote(){
+  if(typeof location==='undefined'||!location.protocol.startsWith('http'))return false;
+  try{const r=await fetch('/api/state?sel=',{cache:'no-store'});if(!r.ok)return false;const d=await r.json();if(!d||!d.server)return false;applyRemote(d);return true}catch(e){return false}
+}
+function enterRemote(){
+  REM.on=true;
+  // Rechnen macht der Server: Positionswerte und Equity kommen fertig an, Käufe/Verkäufe gehen an den Server
+  markValue=p=>p.val??p.lastVal??p.cost;
+  equity=()=>REM.eq??ST.cash;
+  buy=async(c,sol)=>act('buy',{addr:c.addr,sol});
+  sell=async(p,frac)=>act('sell',{addr:p.addr,frac});
+}
+
+/* ================= Start ================= */
+async function start(){
+  if(await detectRemote()){
+    enterRemote();
+    const lv=ST.mode==='live';
+    $('#modeDot').className='dot '+(lv?'on':'sim');$('#modeTxt').textContent=(lv?'LIVE':'SIMULATION')+' · Bot läuft auf dem Server, Demo-Trades';
+    $('#banner').innerHTML='<b>Server-Modus, nur Demo-Geld.</b> Der Bot läuft rund um die Uhr auf deinem Server, auch wenn diese Seite zu ist. Hier siehst du ihn live und kannst Einstellungen ändern. Keine Wallet, keine echten Orders.';
+    renderSettings();
+    every(pull,2000);
+    every(()=>{if(!document.hidden&&!ST.sel){const f=[...ST.coins.values()].filter(c=>c.mcap>0).sort((a,b)=>(b.score||0)-(a.score||0))[0];if(f){ST.sel=f.addr;pull()}}},1000);
+    render();return;
+  }
+  const live=await startEngine();
+  if(live){
+    $('#modeDot').className='dot on';$('#modeTxt').textContent='LIVE · Solana-Daten, Demo-Trades';
+    $('#banner').innerHTML='<b>Live-Marktdaten, nur Demo-Geld.</b> Daten von GeckoTerminal (neue pump.fun-Coins), DexScreener und RugCheck. Keine Wallet, keine echten Orders. Fees, Impact, Slippage und Latenz werden simuliert.';
+  }else{
+    $('#modeDot').className='dot sim';$('#modeTxt').textContent='SIMULATION · synthetischer Markt, 4× Zeitraffer';
+    $('#banner').innerHTML='<b>Simulationsmodus:</b> Live-APIs sind hier nicht erreichbar, daher läuft ein synthetischer Markt mit Rugs, Dumps, toten Coins und Runnern. Für echte Solana-Daten <b>start.bat</b> bzw. <b>python server.py</b> starten. Nur Demo-Geld.';
+  }
+  renderSettings();
+  addEventListener('pagehide',()=>saveAcct());
+  every(()=>{if(document.hidden)return;if(!ST.sel){const f=[...ST.coins.values()].filter(c=>c.mcap>0).sort((a,b)=>(b.score||0)-(a.score||0))[0];if(f)ST.sel=f.addr}render()},1000);
+  render();
+}
+start();
+}
+</script>
+</body>
+</html>
