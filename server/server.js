@@ -29,6 +29,13 @@ const API=globalThis.API;
 const SIM=process.env.TS_SIM==='1';
 vm.runInThisContext('startEngine('+JSON.stringify({server:true,sim:SIM,forceLive:!SIM})+')').then(l=>console.log('Engine läuft, Modus:',l?'live':'simulation'));
 
+// Statusbericht alle 60 s nach data/status.json (wird per Timer ins GitHub-Repo, Zweig "status", geschoben)
+setInterval(()=>{try{const f=path.join(DATA,'status.json');fs.writeFileSync(f+'.tmp',JSON.stringify(API.status(),null,1));fs.renameSync(f+'.tmp',f)}catch(e){console.error('Status fehlgeschlagen',e)}},60000);
+
+// Einstellungen aus dem Repo (tuning.json): neue Version wird einmal übernommen, danach gilt wieder die Oberfläche
+try{const tf=path.join(ROOT,'tuning.json');if(fs.existsSync(tf)){const tu=JSON.parse(fs.readFileSync(tf,'utf8'));
+  vm.runInThisContext('(tu=>{if((store.get("tuning_v",0))<tu.v){let n=0;for(const k in tu.set||{})if(k in DEF&&typeof tu.set[k]==="number"){S[k]=tu.set[k];n++}store.set("set",S);store.set("tuning_v",tu.v);log("Update: "+n+" Einstellungen angepasst"+(tu.note?" ("+tu.note+")":"")+".")}})')(tu)}}catch(e){console.error('tuning.json',e)}
+
 const stop=()=>{try{API.save();flush()}catch(e){}process.exit(0)};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);
 process.on('unhandledRejection',e=>console.error('unhandledRejection',e));

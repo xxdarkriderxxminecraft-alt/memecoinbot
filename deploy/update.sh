@@ -4,12 +4,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AUTO="${1:-}"
-git fetch -q origin
-if [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ]; then
+post(){ # Zusatz-Einrichtung einmal je Version von post-update.sh
+  [ -f deploy/post-update.sh ] || return 0
+  local h; h="$(sha256sum deploy/post-update.sh | cut -c1-16)"
+  [ "$(cat data/.post_v 2>/dev/null || true)" = "$h" ] && return 0
+  bash deploy/post-update.sh && echo "$h" > data/.post_v
+}
+git fetch -q origin main
+if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+  post
   [ "$AUTO" = "--auto" ] || echo "Schon auf dem neuesten Stand ($(git log -1 --format='%h %s'))."
   exit 0
 fi
-git pull -q --ff-only
+git pull -q --ff-only origin main
 node --check engine.js && node --check server/server.js
 systemctl restart tiefsee
+post
 echo "Aktualisiert auf $(git log -1 --format='%h %s') und neu gestartet."
