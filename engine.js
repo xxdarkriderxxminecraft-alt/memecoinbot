@@ -48,9 +48,9 @@ if(store.get('setv',0)<2){Object.assign(S,{entryScore:75,maxPos:3,posPct:25,slip
 /* ================= Zustand ================= */
 const ST={
   mode:'sim', solUsd:140, coins:new Map(), sel:null, filter:'all', bot:store.get('bot',false),
-  cash:S.startSol, pos:[], trades:[], log:[], realized:0, feesPaid:0, slipCost:0, wins:0, losses:0, seen:new Set(), pending:new Set()
+  cash:S.startSol, pos:[], trades:[], log:[], realized:0, feesPaid:0, slipCost:0, wins:0, losses:0, seen:new Set(), pending:new Set(), gone:new Map()
 };
-function restoreAcct(){const sv=store.get('acct',null);if(sv&&sv.v===2){for(const p of sv.pos||[])sv.cash+=p.cost;sv.pos=[];sv.v=3;setTimeout(()=>log('Update: offene Positionen aus der alten Version wurden zum Einstiegspreis zurückgebucht.'),500)}if(sv&&sv.v===3){Object.assign(ST,{pos:sv.pos||[],cash:sv.cash,trades:sv.trades||[],realized:sv.realized||0,feesPaid:sv.feesPaid||0,slipCost:sv.slipCost||0,wins:sv.wins||0,losses:sv.losses||0});if(Array.isArray(sv.log)&&!ST.log.length)ST.log=sv.log;for(const p of ST.pos){ST.seen.add(p.addr);if(!ST.coins.has(p.addr))ST.coins.set(p.addr,newCoin({addr:p.addr,sym:p.sym}))}}}
+function restoreAcct(){const sv=store.get('acct',null);if(sv&&sv.v===2){for(const p of sv.pos||[])sv.cash+=p.cost;sv.pos=[];sv.v=3;setTimeout(()=>log('Update: offene Positionen aus der alten Version wurden zum Einstiegspreis zurückgebucht.'),500)}if(sv&&sv.v===3){Object.assign(ST,{pos:sv.pos||[],cash:sv.cash,trades:sv.trades||[],realized:sv.realized||0,feesPaid:sv.feesPaid||0,slipCost:sv.slipCost||0,wins:sv.wins||0,losses:sv.losses||0});if(Array.isArray(sv.log)&&!ST.log.length)ST.log=sv.log;for(const t of ST.trades)if(t.addr&&t.side==='KAUF')ST.seen.add(t.addr);for(const p of ST.pos){ST.seen.add(p.addr);if(!ST.coins.has(p.addr))ST.coins.set(p.addr,newCoin({addr:p.addr,sym:p.sym}))}}}
 const saveAcct=()=>ST.mode==='live'&&store.set('acct',{v:3,pos:ST.pos,cash:ST.cash,trades:ST.trades.slice(0,300),realized:ST.realized,feesPaid:ST.feesPaid,slipCost:ST.slipCost,wins:ST.wins,losses:ST.losses,log:ST.log.slice(0,100)});
 
 globalThis.TS={ST,S}; // zum Auswerten in der Konsole
@@ -61,7 +61,7 @@ function newCoin(o){
   return Object.assign({addr:'',sym:'?',name:'',stage:'curve',dex:'pumpfun',createdAt:now(),price:0,priceSol:0,mcap:0,liqUsd:0,rSol:0,rTok:0,
     progress:null,hist:[],tx:{m5:{b:0,s:0},h1:{b:0,s:0}},vol:{m5:0,h1:0},chg:{m5:0,h1:0},soc:{tw:false,tg:false,web:false},boost:0,profile:false,
     safe:{loaded:false,mint:null,freeze:null,lp:null,top10:null,topOne:null,insiders:null,dev:null,holders:null,hHist:[],risks:[],rugged:false},
-    score:null,parts:[],hard:[],soft:[],verdict:'pend',lowScoreN:0,url:''},o);
+    score:null,parts:[],hard:[],soft:[],verdict:'pend',lowScoreN:0,url:'',addedAt:now()},o);
 }
 function pushHist(c,p){const t=now();const h=c.hist;if(h.length&&t-h[h.length-1].t<900){h[h.length-1].p=p}else h.push({t,p});if(h.length>2400)h.splice(0,h.length-2400)}
 
@@ -419,14 +419,19 @@ async function discover(){
   try{const bo=await getJSON('https://api.dexscreener.com/token-boosts/latest/v1');for(const x of bo||[])if(x.chainId==='solana')add(x.tokenAddress,{boost:x.totalAmount||x.amount||1,links:x.links})}catch(e){}
   for(const[a,o]of addrs){
     let c=ST.coins.get(a);
-    if(!c){c=newCoin({addr:a});ST.coins.set(a,c)}
+    if(!c){if((ST.gone.get(a)||0)>now()-1800000)continue;c=newCoin({addr:a});ST.coins.set(a,c)}
     if(o.profile)c.profile=true;if(o.boost)c.boost=o.boost;
     if(o.links)for(const l of o.links){const t=(l.type||l.label||'').toLowerCase(),u=(l.url||'');if(t.includes('twitter')||u.includes('x.com')||u.includes('twitter.com'))c.soc.tw=true;else if(t.includes('telegram')||u.includes('t.me'))c.soc.tg=true;else if(t.includes('web')||l.label==='Website')c.soc.web=true}
     if(o.gt){const x=o.gt;if(c.sym==='?')c.sym=x.sym;c.gtLiq=x.liq;if(!c.mcap)c.mcap=x.fdv;if(x.created)c.createdAt=Math.min(c.createdAt,x.created);
       if(x.dex==='pump-fun'){c.stage='curve';c.safe.mint=false;c.safe.freeze=false}}
   }
   // Begrenzen: alte, schwache Coins raus
-  if(ST.coins.size>140){const arr=[...ST.coins.values()].filter(c=>!ST.pos.find(p=>p.addr===c.addr)&&c.addr!==ST.sel).sort((a,b)=>(a.score||0)-(b.score||0));for(const c of arr.slice(0,ST.coins.size-140))ST.coins.delete(c.addr)}
+  if(ST.coins.size>160){ // tote/alte Coins zuerst raus, neue (<10 Min. beobachtet) bleiben geschützt
+    const t=now(),held=new Set(ST.pos.map(p=>p.addr));
+    const val=c=>(t-(c.addedAt||0)<600000?1e6:0)+((c.tx?.m5?.b||0)+(c.tx?.m5?.s||0))*5+(c.vol?.m5||0)/100+(c.score||0)-Math.min(600,(t-c.createdAt)/60000);
+    const arr=[...ST.coins.values()].filter(c=>!held.has(c.addr)&&c.addr!==ST.sel).sort((a,b)=>val(a)-val(b));
+    for(const c of arr.slice(0,ST.coins.size-160)){ST.coins.delete(c.addr);ST.gone.set(c.addr,t)}
+    if(ST.gone.size>3000)for(const[k,v]of ST.gone)if(v<t-1800000)ST.gone.delete(k)}
 }
 async function refreshPairs(){
   const list=[...ST.coins.keys()];
