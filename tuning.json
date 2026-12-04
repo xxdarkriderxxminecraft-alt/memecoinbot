@@ -1,1 +1,1 @@
-{"v":3,"note":"Stop-Loss weiter (25%), dafür kleinere Positionen (13%), max. 5","set":{"posPct":13,"maxPos":5,"tp1":100,"tp1Pct":30,"tp2":300,"tp2Pct":25,"trailArm2":25,"trail2":18,"trailTight":22,"sl2":25}}
+{"v":4,"reset":true,"note":"Neustart mit 2 SOL","set":{"startSol":2,"posPct":13,"maxPos":5,"maxPosSol":0.6,"tp1":100,"tp1Pct":30,"tp2":300,"tp2Pct":25,"trailArm2":25,"trail2":18,"trailTight":22,"sl2":25}}

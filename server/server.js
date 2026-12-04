@@ -34,7 +34,7 @@ setInterval(()=>{try{const f=path.join(DATA,'status.json');fs.writeFileSync(f+'.
 
 // Einstellungen aus dem Repo (tuning.json): neue Version wird einmal übernommen, danach gilt wieder die Oberfläche
 try{const tf=path.join(ROOT,'tuning.json');if(fs.existsSync(tf)){const tu=JSON.parse(fs.readFileSync(tf,'utf8'));
-  vm.runInThisContext('(tu=>{if((store.get("tuning_v",0))<tu.v){let n=0;for(const k in tu.set||{})if(k in DEF&&typeof tu.set[k]==="number"){S[k]=tu.set[k];n++}store.set("set",S);store.set("tuning_v",tu.v);log("Update: "+n+" Einstellungen angepasst"+(tu.note?" ("+tu.note+")":"")+".")}})')(tu)}}catch(e){console.error('tuning.json',e)}
+  vm.runInThisContext('(tu=>{if((store.get("tuning_v",0))<tu.v){let n=0;for(const k in tu.set||{})if(k in DEF&&typeof tu.set[k]==="number"){S[k]=tu.set[k];n++}store.set("set",S);store.set("tuning_v",tu.v);if(tu.reset){Object.assign(ST,{cash:S.startSol,pos:[],trades:[],realized:0,feesPaid:0,slipCost:0,wins:0,losses:0});ST.seen.clear();store.set("acct",null);log("Demo-Konto zurückgesetzt auf "+S.startSol+" SOL.")}log("Update: "+n+" Einstellungen angepasst"+(tu.note?" ("+tu.note+")":"")+".")}})')(tu)}}catch(e){console.error('tuning.json',e)}
 
 const stop=()=>{try{API.save();flush()}catch(e){}process.exit(0)};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);
