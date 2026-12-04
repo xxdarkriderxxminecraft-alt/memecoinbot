@@ -162,6 +162,7 @@ function scoreCoin(c){
   }
   if(ST.mode==='live'&&c.quoteSol===false)wait.push('Gehandelt gegen '+(c.quoteSym||'?')+' statt SOL: Preis und Impact nicht verlässlich');
   if(c.buyFailT&&now()-c.buyFailT<10*60000)wait.push('Kauf zuletzt gescheitert, Pause bis '+fTime(c.buyFailT+10*60000));
+  if(ST.mode==='live'&&S.realtime&&(c.dex==='pumpfun'||c.dex==='pumpswap')&&!(c.rt&&now()-c.rt<30000))wait.push('Warte auf Echtzeit-Kurs: Einstieg nur zum echten Pool-Preis');
   if(ST.mode==='live'&&S.realtime&&!(c.dex==='pumpfun'||c.dex==='pumpswap'))wait.push('Kein Echtzeit-Kurs für '+c.dex+': Stop-Loss würde zu spät greifen');
   if((c.demand??0)<S.minDemand)wait.push('Nachfrage '+(c.demand??0)+'/100 unter '+S.minDemand+': zu wenige wollen gerade rein');
   if(c5<-15)wait.push('Fällt '+c5.toFixed(0)+'% in 5 Min.: erst Bodenbildung abwarten');
