@@ -1,1 +1,1 @@
-{"v":2,"note":"Gewinner länger laufen lassen (bis +400%), Teilverkäufe bei +100% und +300%","set":{"posPct":18,"maxPos":4,"tp1":100,"tp1Pct":30,"tp2":300,"tp2Pct":25,"trailArm2":25,"trail2":18,"trailTight":22}}
+{"v":3,"note":"Stop-Loss weiter (25%), dafür kleinere Positionen (13%), max. 5","set":{"posPct":13,"maxPos":5,"tp1":100,"tp1Pct":30,"tp2":300,"tp2Pct":25,"trailArm2":25,"trail2":18,"trailTight":22,"sl2":25}}
