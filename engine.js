@@ -166,7 +166,7 @@ function scoreCoin(c){
   }
   if(ST.mode==='live'&&c.quoteSol===false)wait.push('Gehandelt gegen '+(c.quoteSym||'?')+' statt SOL: Preis und Impact nicht verlässlich');
   if(c.buyFailT&&now()-c.buyFailT<10*60000)wait.push('Kauf zuletzt gescheitert, Pause bis '+fTime(c.buyFailT+10*60000));
-  if(ST.mode==='live'&&S.realtime&&(c.dex==='pumpfun'||c.dex==='pumpswap')&&!(c.rt&&now()-c.rt<30000))wait.push('Warte auf Echtzeit-Kurs: Einstieg nur zum echten Pool-Preis');
+  if(ST.mode==='live'&&S.realtime&&(c.dex==='pumpfun'||c.dex==='pumpswap')&&!(c.rt&&now()-c.rt<45000))wait.push('Warte auf Echtzeit-Kurs: Einstieg nur zum echten Pool-Preis');
   if(ST.mode==='live'&&S.realtime&&!(c.dex==='pumpfun'||c.dex==='pumpswap'))wait.push('Kein Echtzeit-Kurs für '+c.dex+': Stop-Loss würde zu spät greifen');
   if((c.demand??0)<S.minDemand)wait.push('Nachfrage '+(c.demand??0)+'/100 unter '+S.minDemand+': zu wenige wollen gerade rein');
   if(c5<-15)wait.push('Fällt '+c5.toFixed(0)+'% in 5 Min.: erst Bodenbildung abwarten');
@@ -567,7 +567,7 @@ async function rtSync(){
   }
   for(const k of [...RT.subs.keys()])if(!want.has(k))rtUnsub(k);
   // Absicherung: gehaltene Coins ohne frische Echtzeit-Meldung direkt per RPC abfragen
-  for(const c of list){if(!held.has(c.addr)&&c.rt)continue;if(c.rt&&now()-c.rt<4000)continue;
+  for(const c of list){if(!held.has(c.addr)&&c.rt&&((c.score||0)<S.entryScore||now()-c.rt<20000))continue;if(c.rt&&now()-c.rt<4000)continue;
     try{if(c.stage==='curve'&&c.dex==='pumpfun'){const a=await rpc('getAccountInfo',[c.pair,{encoding:'base64',commitment:'processed'}]);rtUpdate({kind:'curve',addr:c.addr,key:'c:'+c.addr},a?.value)}
       else if(c._vaults){const a=await rpc('getMultipleAccounts',[[c._vaults.tok,c._vaults.sol],{encoding:'jsonParsed',commitment:'processed'}]);
         const[t,so]=a?.value||[];rtUpdate({kind:'vault',side:'tok',addr:c.addr},t);rtUpdate({kind:'vault',side:'sol',addr:c.addr},so)}}catch(e){}}
