@@ -1,1 +1,1 @@
-{"v":4,"reset":true,"note":"Neustart mit 2 SOL","set":{"startSol":2,"posPct":13,"maxPos":5,"maxPosSol":0.6,"tp1":100,"tp1Pct":30,"tp2":300,"tp2Pct":25,"trailArm2":25,"trail2":18,"trailTight":22,"sl2":25}}
+{"v":5,"note":"Runner über +400% weiter mit 30% Abstand laufen lassen","set":{"trailTight":30}}
