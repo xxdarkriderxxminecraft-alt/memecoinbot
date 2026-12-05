@@ -40,7 +40,7 @@ globalThis.API={
     const r2=v=>v==null||!isFinite(v)?v:Math.round(v*1e4)/1e4;
     const coins=[...ST.coins.values()].filter(c=>c.mcap>0);
     const cnt={};for(const c of coins)cnt[c.verdict]=(cnt[c.verdict]||0)+1;
-    const top=coins.filter(c=>c.mcap<=S.maxMcap).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,15).map(c=>({sym:c.sym,addr:c.addr,score:c.score,verdict:c.verdict,mcap:Math.round(c.mcap),liq:Math.round(c.liqUsd),stage:c.stage,demand:c.demand,ageMin:Math.round((now()-c.createdAt)/60000),m5:c.chg.m5,buys5:c.tx.m5.b,sells5:c.tx.m5.s,wait:c.wait||[],hard:c.hard}));
+    const top=coins.filter(c=>c.mcap<=S.maxMcap).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,25).map(c=>({sym:c.sym,addr:c.addr,score:c.score,verdict:c.verdict,mcap:Math.round(c.mcap),liq:Math.round(c.liqUsd),stage:c.stage,demand:c.demand,ageMin:Math.round((now()-c.createdAt)/60000),m5:c.chg.m5,buys5:c.tx.m5.b,sells5:c.tx.m5.s,wait:c.wait||[],hard:c.hard,dex:c.dex,rtAge:c.rt?Math.round((now()-c.rt)/1000):null,gap:c.dsPx&&c.rtPx?+(c.rtPx/c.dsPx).toFixed(3):null}));
     return{t:new Date().toISOString(),mode:ST.mode,bot:ST.bot,solUsd:ST.solUsd,equity:r2(equity()),cash:r2(ST.cash),realized:r2(ST.realized),wins:ST.wins,losses:ST.losses,
       feesPaid:r2(ST.feesPaid),slipCost:r2(ST.slipCost),rtOpen:RT.open,rtCoins:[...new Set([...RT.subs.values()].map(x=>x.addr))].length,hasHelius:!!rtKey(),
       pos:ST.pos.map(p=>({sym:p.sym,addr:p.addr,cost:r2(p.cost),val:r2(markValue(p,ST.coins.get(p.addr))),peak:r2(p.peak),since:new Date(p.t0).toISOString(),tp1:!!p.tp1,tp2:!!p.tp2})),
