@@ -24,14 +24,14 @@ const every=(fn,ms)=>{(async()=>{for(;;){await wait(ms);try{await fn()}catch(e){
 
 /* ================= Einstellungen ================= */
 const DEF={
-  startSol:1, maxMcap:100000, minMcap:2500, sweetMcap:25000, minLiq:3000, entryScore:75, minDemand:45, minAge:3, maxChg5:120, strategy:3, minVol3:4000, minBuys3:30, minDemand3:60, minProg3:35, minLiq3:5000, early3:1, maxAvgTrade:1, minHolders3:100, pullback3:1, pullMin:12, pullMax:40, bounce:4, earlyMcap:10000, earlyBuys:45, earlyDemand:70, earlySize:50, trailMid:25, trailHigh:30, minLiq2:10000, minAge2:20, sl2:15, trailArm2:20, trail2:15, stagMin2:20, realtime:1, rtMax:40, bundleMode:1, bundleMax:45, bundleDemand:55, slBundle:15, bundleSellPts:5, maxDrop1h:30, maxChg1h:200, confirmSec:60, lockArm:40, lockMin:5, maxPos:3, posPct:25, maxPosSol:0.6, maxImpact:2,
+  startSol:1, maxMcap:100000, minMcap:2500, sweetMcap:25000, minLiq:3000, entryScore:75, minDemand:45, minAge:3, maxChg5:120, strategy:3, minVol3:4000, minBuys3:30, minDemand3:60, minProg3:35, minLiq3:5000, early3:1, maxAvgTrade:1, minHolders3:100, pullback3:1, pullMin:12, pullMax:40, bounce:4, earlyMcap:10000, earlyBuys:45, earlyDemand:70, earlySize:50, trailMid:25, trailHigh:30, minLiq2:10000, minAge2:20, sl2:15, trailArm2:20, trail2:15, stagMin2:20, realtime:1, rtMax:40, bundleMode:1, bundleMax:45, bundleDemand:55, slBundle:15, bundleSellPts:5, maxDrop1h:30, maxChg1h:200, confirmSec:60, maxSpike:15, volStop:1, slMax:35, lockArm:40, lockMin:5, maxPos:3, posPct:25, maxPosSol:0.6, maxImpact:2,
   sl:22, tp1:80, tp1Pct:40, tp2:200, tp2Pct:30, trailArm:30, trail:20, trailTight:18, stagMin:12, maxHoldMin:240, exitScore:45,
   slipBuy:8, slipSell:25, slipPanic:60, latMin:350, latMax:1400, failRate:4,
   prio:0.0003, tip:0.0005, base:0.000005, platFee:0.75, feeCurve:1.25, feeSwap:0.30, feeRay:0.25
 };
 const SET_META=[
  ['Strategie',[['strategy','1 Sniper, 2 Ruhig (graduiert), 3 Momentum (neu + viel Volumen)'],['minVol3','Momentum: Mindest-Volumen 5 Min. (USD)'],['minBuys3','Momentum: Mindest-Käufe 5 Min.'],['minDemand3','Momentum: Mindest-Nachfrage (0-100)'],['minProg3','Momentum: Curve mindestens (%)'],['minLiq3','Momentum: Mindest-Liquidität (USD)'],['pullback3','Momentum: Kauf erst nach Rücksetzer (1 an, 0 aus)'],['pullMin','Rücksetzer mindestens (% unter 3-Min.-Hoch)'],['pullMax','Rücksetzer höchstens (%)'],['bounce','Drehung: über 30-s-Tief (%)'],['maxAvgTrade','Momentum: max. Ø Tradegröße (SOL)'],['minHolders3','Momentum: Mindest-Holder graduierte Coins'],['early3','Früheinstieg Micro-Caps (1 an, 0 aus)'],['earlyMcap','Früheinstieg: bis Market Cap (USD)'],['earlyBuys','Früheinstieg: Mindest-Käufe 5 Min.'],['earlyDemand','Früheinstieg: Mindest-Nachfrage'],['earlySize','Früheinstieg: Positionsgröße (% der normalen)'],['minLiq2','Ruhig: Mindest-Liquidität (USD)'],['minAge2','Ruhig: Mindestalter (Min.)'],['sl2','Ruhig: Stop-Loss (%)'],['trailArm2','Ruhig: Trailing ab (+%)'],['trail2','Ruhig: Trailing-Abstand (%)'],['stagMin2','Ruhig: Stagnation (Min.)']]],
- ['Konto & Auswahl',[['startSol','Start-Guthaben (SOL)'],['maxMcap','Max. Market Cap (USD)'],['minMcap','Min. Market Cap (USD)'],['sweetMcap','Bevorzugt bis Market Cap (USD)'],['minLiq','Min. Liquidität graduiert (USD)'],['entryScore','Kauf ab Score'],['minDemand','Mindest-Nachfrage für jeden Kauf (0-100)'],['minAge','Frühester Einstieg (Min. nach Launch)'],['maxChg5','Kein Kauf über +% in 5 Min.'],['maxDrop1h','Kein Kauf wenn 1 Std. unter −%'],['maxChg1h','Kein Kauf über +% in 1 Std.'],['confirmSec','Selbst beobachten vor Kauf (s)'],['maxPos','Max. offene Positionen'],['posPct','Positionsgröße (% der Equity)'],['maxPosSol','Max. Positionsgröße (SOL)'],['maxImpact','Max. Preis-Impact beim Kauf (%)']]],
+ ['Konto & Auswahl',[['startSol','Start-Guthaben (SOL)'],['maxMcap','Max. Market Cap (USD)'],['minMcap','Min. Market Cap (USD)'],['sweetMcap','Bevorzugt bis Market Cap (USD)'],['minLiq','Min. Liquidität graduiert (USD)'],['entryScore','Kauf ab Score'],['minDemand','Mindest-Nachfrage für jeden Kauf (0-100)'],['minAge','Frühester Einstieg (Min. nach Launch)'],['maxChg5','Kein Kauf über +% in 5 Min.'],['maxDrop1h','Kein Kauf wenn 1 Std. unter −%'],['maxChg1h','Kein Kauf über +% in 1 Std.'],['confirmSec','Selbst beobachten vor Kauf (s)'],['maxSpike','Kein Kauf wenn +% über 60-s-Tief (0 aus)'],['volStop','Stop an Schwankung anpassen, Größe kleiner (1 an, 0 aus)'],['slMax','Angepasster Stop höchstens (%)'],['maxPos','Max. offene Positionen'],['posPct','Positionsgröße (% der Equity)'],['maxPosSol','Max. Positionsgröße (SOL)'],['maxImpact','Max. Preis-Impact beim Kauf (%)']]],
  ['Bundle-Coins',[['bundleMode','Modus: 0 blockieren, 1 mit Schutz, 2 frei'],['bundleMax','Max. Bundle-Anteil (%)'],['bundleDemand','Nötige Nachfrage bei 25% Bundles (0-100)'],['slBundle','Stop-Loss Bundle-Coins (%)'],['bundleSellPts','Raus wenn Bundle-Anteil fällt um (Punkte)']]],
  ['Echtzeit',[['realtime','Echtzeit-Kurse (1 an, 0 aus)'],['rtMax','Max. gleichzeitig beobachtete Coins']]],
  ['Ausstieg',[['sl','Stop-Loss (%)'],['tp1','Teilverkauf 1 bei (+%)'],['tp1Pct','… davon verkaufen (%)'],['tp2','Teilverkauf 2 bei (+%)'],['tp2Pct','… davon verkaufen (%)'],['trailArm','Trailing aktiv ab (+%)'],['trail','Trailing-Abstand (%)'],['trailTight','Trailing eng ab +150% (%)'],['trailMid','Momentum: Trailing ab +50% (%)'],['trailHigh','Momentum: Trailing ab +150% (%)'],['lockArm','Gewinn sichern ab Hoch (+%)'],['lockMin','… dann nie unter (+%) fallen lassen'],['stagMin','Stagnation: kein Hoch seit (Min.)'],['maxHoldMin','Max. Haltedauer (Min.)'],['exitScore','Verkauf wenn Score unter']]],
@@ -142,6 +142,8 @@ function scoreCoin(c){
   if(isCurve&&age>120&&(c.progress??0)<70)wait.push('Bonding Curve stagniert ('+(c.progress??0).toFixed(0)+'% nach '+fAge(now()-c.createdAt)+')');
   // Eigene Bestätigung: Bot beobachtet den Coin selbst, bevor er kauft (DexScreener-5m-Werte hinken hinterher)
   {const h=c.hist,t=now();const obs=h.length?(t-h[0].t)/1000:0;
+   // Schwankung der letzten 3 Min.: größter Rückgang vom Hoch zum Tief (für den angepassten Stop)
+   {let pk=0,mx=0;for(const x of h){if(t-x.t>180000)continue;pk=Math.max(pk,x.p);if(pk>0)mx=Math.max(mx,(1-x.p/pk)*100)}c.chop=mx}
    if(ST.mode==='live'&&obs<S.confirmSec)wait.push('Bot beobachtet erst seit '+Math.round(obs)+' s (braucht '+S.confirmSec+' s)');
    else if(h.length>2&&S.strategy==3&&S.pullback3){ // Rücksetzer-Einstieg: nicht in die Spitze kaufen, sondern nach dem Dip, wenn der Kurs wieder dreht
      let hi=0,lo=Infinity;for(let i=h.length-1;i>=0&&t-h[i].t<180000;i--){hi=Math.max(hi,h[i].p);if(t-h[i].t<30000)lo=Math.min(lo,h[i].p)}
@@ -151,7 +153,8 @@ function scoreCoin(c){
      else if(!(px>=lo*(1+S.bounce/100)))wait.push('Rücksetzer läuft noch: warte auf Drehung (+'+S.bounce+'% über 30-s-Tief)');}
    else if(h.length>2){const win=h.filter(x=>x.t>=t-S.confirmSec*1000);const hi=Math.max(...win.map(x=>x.p)),first=win[0].p,last=h[h.length-1].p;
      if(last<first*.97)wait.push('Fällt in den letzten '+S.confirmSec+' s ('+((last/first-1)*100).toFixed(1)+'%)');
-     else if(last<hi*.92)wait.push((last/hi*100-100).toFixed(0)+'% unter dem Hoch der letzten '+S.confirmSec+' s');}}
+     else if(last<hi*.92)wait.push((last/hi*100-100).toFixed(0)+'% unter dem Hoch der letzten '+S.confirmSec+' s');
+     else if(S.maxSpike>0){const lo=Math.min(...h.filter(x=>x.t>=t-60000).map(x=>x.p));if(lo>0&&last>lo*(1+S.maxSpike/100))wait.push('+'+((last/lo-1)*100).toFixed(0)+'% über dem 60-s-Tief: nicht in die Spitze kaufen');}}}
   if(S.strategy==2){ // Ruhige Strategie: nur graduierte Coins mit echter Liquidität, kein Launch-Chaos
     if(c.dex!=='pumpswap')wait.push('Ruhige Strategie: nur graduierte PumpSwap-Coins');
     if(c.liqUsd<S.minLiq2)wait.push('Ruhige Strategie: Liquidität unter '+fUsd(S.minLiq2));
@@ -272,7 +275,7 @@ async function buyInner(c,sol,reason){
   log('Kaufe '+c.sym+' für '+sol.toFixed(3)+' SOL. '+reason,'',c.addr);
   const r=await execute('buy',c,sol,reason);if(!r)return;
   let p=ST.pos.find(x=>x.addr===c.addr);
-  if(!p){p={addr:c.addr,sym:c.sym,tok:0,cost:0,t0:now(),peak:0,peakT:now(),tp1:false,tp2:false,entryLiq:c.liqUsd,entryScore:c.score,realized:0,trailOn:false,bundled:c.bundled&&S.bundleMode==1,entryIns:c.safe.insiders};ST.pos.push(p)}
+  if(!p){p={addr:c.addr,sym:c.sym,tok:0,cost:0,t0:now(),peak:0,peakT:now(),tp1:false,tp2:false,entryLiq:c.liqUsd,entryScore:c.score,realized:0,trailOn:false,bundled:c.bundled&&S.bundleMode==1,entryIns:c.safe.insiders,sl:c.entrySl||0};ST.pos.push(p)}
   p.tok+=r.tokens;p.cost+=sol+txCost();
   p.peak=Math.max(p.peak,markRatio(p,c));
   if(!p.r0)p.r0=markRatio(p,c)||1; // Wert direkt nach Kauf (inkl. Kosten fürs Wieder-Verkaufen): Basis für den Stop-Loss
@@ -313,7 +316,7 @@ function botTick(){
     if(p.bundled&&p.entryIns!=null&&c.safe.insiders!=null&&p.entryIns-c.safe.insiders>=S.bundleSellPts){sell(p,1,'Bundler verkaufen: Anteil '+p.entryIns.toFixed(0)+'% → '+c.safe.insiders.toFixed(0)+'%');continue}
     if(p.bundled&&c.demand<25&&g<30){p.lowD=p.lowD||now();if(now()-p.lowD>=45000){sell(p,1,'Bundle-Coin: Nachfrage eingebrochen ('+c.demand+'/100)');continue}}else p.lowD=0;
     const calm=S.strategy==2||S.strategy==3;
-    const sl=calm?S.sl2:p.bundled?S.slBundle:S.sl;
+    const sl=p.sl||(calm?S.sl2:p.bundled?S.slBundle:S.sl);
     const gs=p.r0?(r/p.r0-1)*100:g; // Stop misst die Kursbewegung, nicht die Handelskosten
     if(gs<=-sl){sell(p,1,'Stop-Loss '+gs.toFixed(1)+'% (netto '+g.toFixed(1)+'%)'+(p.bundled?' (Bundle-Coin)':''),true);continue}
     const pk=(p.peak-1)*100;const tr=S.strategy==3?(pk<50?S.trail2:pk<150?S.trailMid:pk<400?S.trailHigh:S.trailTight):calm?S.trail2:p.bundled?Math.min(S.trailTight,S.trail):(p.peak-1)*100>=150?S.trailTight:S.trail;
@@ -335,6 +338,8 @@ function botTick(){
     let why='Score '+c.score+'/100';
     let size=Math.min(S.maxPosSol,eq*S.posPct/100);
     if(c.early&&S.strategy==3){size*=S.earlySize/100;why+=', Früheinstieg Micro-Cap ('+fUsd(c.mcap)+') mit '+S.earlySize+'% Größe'}
+    c.entrySl=0;
+    if(S.volStop&&S.strategy==3&&!(c.bundled&&S.bundleMode==1)){const st=clamp(Math.max(S.sl2,(c.chop||0)*1.3),S.sl2,Math.max(S.sl2,S.slMax));if(st>S.sl2){size*=S.sl2/st;why+=', Schwankung '+(c.chop||0).toFixed(0)+'% → Stop '+st.toFixed(0)+'%, Größe '+Math.round(S.sl2/st*100)+'%'}c.entrySl=st}
     if(c.bundled&&S.bundleMode==1){const k=clamp(.3+(c.demand-c.reqDemand)/100,.3,.8);size*=k;why+=', Bundle-Coin mit Nachfrage '+c.demand+'/100 → '+Math.round(k*100)+'% Größe'}
     const{x}=reserves(c);const imp=S.maxImpact/100;const capImp=x*(Math.sqrt(1+imp)-1)/(1-feePct(c));
     if(capImp<size){size=capImp;why+=', Größe durch Impact-Limit begrenzt'}
