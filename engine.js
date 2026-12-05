@@ -202,7 +202,7 @@ async function execute(side,c,amt,reason,urgent){
   // amt: SOL (Kauf) oder Token (Verkauf)
   // Vor jeder Order den echten Pool-Preis direkt von der Blockchain holen (DexScreener hinkt oft 10-40% hinterher)
   if(ST.mode==='live'&&S.realtime&&c.quoteSol!==false&&(c.dex==='pumpfun'||c.dex==='pumpswap')){
-    const before=c.priceSol;const ok=await rtFetch(c);
+    const before=c.priceSol;ST.pending.add(c.addr);const ok=await rtFetch(c);ST.pending.delete(c.addr); // pending schon hier, sonst doppelte Verkäufe
     if(side==='buy'){
       const ab=why=>{c.buyFailT=now();log('Kauf '+c.sym+' abgebrochen: '+why+' (kein Gas, Order nicht gesendet).','bad',c.addr);return null};
       if(!ok)return ab('kein aktueller Pool-Preis abrufbar');
