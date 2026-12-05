@@ -231,7 +231,7 @@ async function execute(side,c,amt,reason,urgent){
     const slipSol=amt*(1-q.spot/execAvg)-dexFee; ST.slipCost+=Math.max(0,slipSol);
     if(ST.mode==='sim')applyTrade(c,amt-plat,true);
     res={tokens,avg:(amt+cost)/tokens,fees,slip:slip*100,lat,imp:q.impact*100};
-    ST.trades.unshift({t:now(),sym:c.sym,addr:c.addr,side:'KAUF',reason,sol:amt,exp:q0.avg,ex:execAvg,imp:q.impact*100,slip:slip*100,fees,lat,pnl:null});
+    ST.trades.unshift({t:now(),sym:c.sym,addr:c.addr,side:'KAUF',reason,sol:amt,exp:q0.avg,ex:execAvg,imp:q.impact*100,slip:slip*100,fees,lat,pnl:null,src:c.rt?Math.round((now()-c.rt)/1000):-1,gap:c.dsPx&&c.rtPx?+(c.rtPx/c.dsPx).toFixed(3):null,px:+(q.avg/(c.priceSol||1)).toFixed(3)});
   }else{
     const gross=amt*execAvg;
     const plat=gross*S.platFee/100;
@@ -242,7 +242,7 @@ async function execute(side,c,amt,reason,urgent){
     ST.slipCost+=Math.max(0,amt*q.spot-gross-dexFee);
     if(ST.mode==='sim')applyTrade(c,amt,false);
     res={sol:solOut-cost,fees,slip:slip*100,lat,imp:q.impact*100,exec:execAvg};
-    ST.trades.unshift({t:now(),sym:c.sym,addr:c.addr,side:'VERKAUF',reason,sol:solOut-cost,exp:q0.avg,ex:execAvg,imp:q.impact*100,slip:slip*100,fees,lat,pnl:null});
+    ST.trades.unshift({t:now(),sym:c.sym,addr:c.addr,side:'VERKAUF',reason,sol:solOut-cost,exp:q0.avg,ex:execAvg,imp:q.impact*100,slip:slip*100,fees,lat,pnl:null,src:c.rt?Math.round((now()-c.rt)/1000):-1,gap:c.dsPx&&c.rtPx?+(c.rtPx/c.dsPx).toFixed(3):null,px:+(q.avg/(c.priceSol||1)).toFixed(3)});
   }
   if(ST.trades.length>400)ST.trades.pop();
   dirty.all=true;saveAcct();return res;
@@ -293,6 +293,7 @@ function botTick(){
     const c=ST.coins.get(p.addr);if(!c||ST.pending.has(p.addr)||!fresh(c))continue; // ohne frische Kursdaten nie verkaufen
     const r=markRatio(p,c), g=(r-1)*100;
     if(r>p.peak){p.peak=r;p.peakT=now()}
+    if(ST.mode==='live'&&!p.d10&&now()-p.t0>10000){p.d10=1;log('Diag '+p.sym+': Wert nach 10 s '+fPct(g)+', Echtzeit-Alter '+(c.rt?Math.round((now()-c.rt)/1000)+' s':'–')+', RT/DexScreener '+(c.dsPx&&c.rtPx?(c.rtPx/c.dsPx).toFixed(3):'–'),'',c.addr)}
     const dd=p.peak>0?(1-r/p.peak)*100:0;
     if(!ST.bot)continue;
     const liqDrop=p.entryLiq?(1-c.liqUsd/p.entryLiq)*100:0;
@@ -459,7 +460,7 @@ async function refreshPairs(){
       const keep=c.rt&&!c.rtBad&&now()-c.rt<15000?{price:c.price,priceSol:c.priceSol,rSol:c.rSol,rTok:c.rTok,mcap:c.mcap,liqUsd:c.liqUsd,progress:c.progress,stage:c.stage,dex:c.dex}:null;
       const isSol=p.quoteToken?.address==='So11111111111111111111111111111111111111112'||/^W?SOL$/i.test(p.quoteToken?.symbol||'');
       c.price=+p.priceUsd||c.price;
-      if(isSol&&+p.priceNative){c.priceSol=+p.priceNative;if(c.price){const px=c.price/c.priceSol;ST.solUsd=LIVE.solOk?ST.solUsd*.8+px*.2:px;LIVE.solOk=true;store.set('solUsd',ST.solUsd)}}else if(c.price)c.priceSol=c.price/ST.solUsd;
+      if(isSol&&+p.priceNative){c.dsPx=+p.priceNative;c.priceSol=+p.priceNative;if(c.price){const px=c.price/c.priceSol;ST.solUsd=LIVE.solOk?ST.solUsd*.8+px*.2:px;LIVE.solOk=true;store.set('solUsd',ST.solUsd)}}else if(c.price)c.priceSol=c.price/ST.solUsd;
       c.quoteSol=isSol;c.quoteSym=p.quoteToken?.symbol||'?';
       if(c.rt&&isSol&&+p.priceNative&&c.priceSol>0){const q=c.priceSol/+p.priceNative;if(q>2.5||q<.4){c.rtBad=true;c.rt=0;rtUnsub('c:'+c.addr);rtUnsub('t:'+c.addr);rtUnsub('s:'+c.addr)}}
       c.mcap=p.marketCap||p.fdv||c.mcap;c.liqUsd=p.liquidity?.usd||c.gtLiq||0;c.upd=now();c.nUpd=(c.nUpd||0)+1;
@@ -538,7 +539,7 @@ RT.bySid=new Map();
 function rtSub(key,acct,enc,meta){if(!RT.open||RT.subs.has(key)||[...RT.pend.values()].some(x=>x.key===key))return;const id=++RT.id;RT.pend.set(id,{key,acct,...meta});RT.ws.send(JSON.stringify({jsonrpc:'2.0',id,method:'accountSubscribe',params:[acct,{encoding:enc,commitment:'processed'}]}))}
 function rtUnsub(key){const s=RT.subs.get(key);if(!s)return;RT.subs.delete(key);RT.bySid.delete(s.sid);if(RT.open)RT.ws.send(JSON.stringify({jsonrpc:'2.0',id:++RT.id,method:'accountUnsubscribe',params:[s.sid]}))}
 function rtApply(c){
-  c.priceSol=c.rSol/c.rTok;c.price=c.priceSol*ST.solUsd;c.mcap=c.price*SUPPLY;c.rt=now();c.upd=now();
+  c.priceSol=c.rSol/c.rTok;c.rtPx=c.priceSol;c.price=c.priceSol*ST.solUsd;c.mcap=c.price*SUPPLY;c.rt=now();c.upd=now();
   if(c.stage==='curve'){c.progress=clamp((c.rSol-30)/85*100,0,100);c.liqUsd=Math.max(0,c.rSol-30)*ST.solUsd*2}else c.liqUsd=c.rSol*ST.solUsd*2;
   pushHist(c,c.price);RT.n++;RT.lastMsg=now();
   // Halte-Positionen sofort prüfen statt erst beim nächsten Takt
