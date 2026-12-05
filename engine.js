@@ -275,6 +275,7 @@ async function buyInner(c,sol,reason){
   if(!p){p={addr:c.addr,sym:c.sym,tok:0,cost:0,t0:now(),peak:0,peakT:now(),tp1:false,tp2:false,entryLiq:c.liqUsd,entryScore:c.score,realized:0,trailOn:false,bundled:c.bundled&&S.bundleMode==1,entryIns:c.safe.insiders};ST.pos.push(p)}
   p.tok+=r.tokens;p.cost+=sol+txCost();
   p.peak=Math.max(p.peak,markRatio(p,c));
+  if(!p.r0)p.r0=markRatio(p,c)||1; // Wert direkt nach Kauf (inkl. Kosten fürs Wieder-Verkaufen): Basis für den Stop-Loss
   ST.seen.add(c.addr);
   saveAcct(); // Position sofort speichern (vorher ging sie bei einem Neuladen direkt nach dem Kauf verloren)
   log(c.sym+' gekauft: '+fmtTok(r.tokens)+' Token, Impact '+r.imp.toFixed(2)+'%, Slippage '+r.slip.toFixed(2)+'%, Latenz '+r.lat+' ms, Kosten '+r.fees.toFixed(4)+' SOL.','buy',c.addr);
@@ -313,7 +314,8 @@ function botTick(){
     if(p.bundled&&c.demand<25&&g<30){p.lowD=p.lowD||now();if(now()-p.lowD>=45000){sell(p,1,'Bundle-Coin: Nachfrage eingebrochen ('+c.demand+'/100)');continue}}else p.lowD=0;
     const calm=S.strategy==2||S.strategy==3;
     const sl=calm?S.sl2:p.bundled?S.slBundle:S.sl;
-    if(g<=-sl){sell(p,1,'Stop-Loss '+g.toFixed(1)+'%'+(p.bundled?' (Bundle-Coin)':''),true);continue}
+    const gs=p.r0?(r/p.r0-1)*100:g; // Stop misst die Kursbewegung, nicht die Handelskosten
+    if(gs<=-sl){sell(p,1,'Stop-Loss '+gs.toFixed(1)+'% (netto '+g.toFixed(1)+'%)'+(p.bundled?' (Bundle-Coin)':''),true);continue}
     const pk=(p.peak-1)*100;const tr=S.strategy==3?(pk<50?S.trail2:pk<150?S.trailMid:pk<400?S.trailHigh:S.trailTight):calm?S.trail2:p.bundled?Math.min(S.trailTight,S.trail):(p.peak-1)*100>=150?S.trailTight:S.trail;
     if((p.peak-1)*100>=(calm?S.trailArm2:S.trailArm)){p.trailOn=true;if(dd>=tr){sell(p,1,'Trailing-Stop: '+dd.toFixed(0)+'% unter Hoch (+'+((p.peak-1)*100).toFixed(0)+'%)');continue}}
     if((p.peak-1)*100>=S.lockArm&&g<=S.lockMin){sell(p,1,'Gewinn sichern: war +'+((p.peak-1)*100).toFixed(0)+'%, jetzt '+fPct(g,0));continue}
