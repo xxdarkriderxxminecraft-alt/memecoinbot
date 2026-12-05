@@ -200,6 +200,16 @@ function recentVol(c){const h=c.hist;if(h.length<6)return .01;let s=0,n=0;for(le
 
 async function execute(side,c,amt,reason,urgent){
   // amt: SOL (Kauf) oder Token (Verkauf)
+  // Vor jeder Order den echten Pool-Preis direkt von der Blockchain holen (DexScreener hinkt oft 10-40% hinterher)
+  if(ST.mode==='live'&&S.realtime&&c.quoteSol!==false&&(c.dex==='pumpfun'||c.dex==='pumpswap')){
+    const before=c.priceSol;const ok=await rtFetch(c);
+    if(side==='buy'){
+      const ab=why=>{c.buyFailT=now();log('Kauf '+c.sym+' abgebrochen: '+why+' (kein Gas, Order nicht gesendet).','bad',c.addr);return null};
+      if(!ok)return ab('kein aktueller Pool-Preis abrufbar');
+      if(before>0&&c.priceSol>before*(1+S.slipBuy/100))return ab('echter Preis '+fPct((c.priceSol/before-1)*100)+' über dem Signal');
+      if(before>0&&c.priceSol<before*.88)return ab('echter Preis '+fPct((c.priceSol/before-1)*100)+' unter dem Signal, Coin fällt schon');
+    }
+  }
   const q0=side==='buy'?quoteBuy(c,amt):quoteSell(c,amt);
   const lat=Math.round(rnd(S.latMin,S.latMax));
   ST.pending.add(c.addr);
@@ -554,6 +564,14 @@ function rtUpdate(k,v){
   else if(k.kind==='vault'){const amt=v.data?.parsed?.info?.tokenAmount?.uiAmount;if(amt==null)return;
     if(k.side==='sol')c._vSol=amt;else c._vTok=amt;
     if(c._vSol>0&&c._vTok>0){c.rSol=c._vSol;c.rTok=c._vTok;rtApply(c)}}
+}
+async function rtFetch(c){ // Pool-Reserven einmal direkt per RPC lesen
+  try{
+    if(c.stage==='curve'&&c.dex==='pumpfun'&&c.pair){const a=await rpc('getAccountInfo',[c.pair,{encoding:'base64',commitment:'processed'}]);rtUpdate({kind:'curve',addr:c.addr,key:'c:'+c.addr},a?.value)}
+    else if(c.dex==='pumpswap'&&c.pair){const v=await rtPool(c);if(!v)return false;const a=await rpc('getMultipleAccounts',[[v.tok,v.sol],{encoding:'jsonParsed',commitment:'processed'}]);const[t,so]=a?.value||[];rtUpdate({kind:'vault',side:'tok',addr:c.addr},t);rtUpdate({kind:'vault',side:'sol',addr:c.addr},so)}
+    else return false;
+  }catch(e){return false}
+  return !!(c.rt&&now()-c.rt<3000);
 }
 async function rtPool(c){ // PumpSwap-Pool: Tresor-Adressen aus dem Pool-Konto lesen (einmal pro Coin)
   if(c._vaults!==undefined)return c._vaults;c._vaults=null;
