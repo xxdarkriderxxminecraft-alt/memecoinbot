@@ -16,3 +16,10 @@ Siehe `ANLEITUNG-SERVER.md` (Hetzner, kleinster Server, Ubuntu 24.04). Der Bot l
 - `server.py` + `start.bat`: lokaler Daten-Proxy für Variante A, nur Python-Standardbibliothek
 - `server/`: Node-Server für Variante B (keine Zusatzpakete)
 - `deploy/install.sh`, `deploy/update.sh`: Einrichtung und Updates auf dem Server
+
+## Drei Bots parallel (Demo)
+Auf dem Server laufen drei Demo-Bots mit je 2 SOL und eigener Strategie:
+- **A** `tuning.json` – Ruhig graduiert+ (Oberfläche unter der normalen Adresse)
+- **B** `tuning-b.json` – Momentum Curve (Dienst `tiefsee-b`, Daten in `data/b`)
+- **C** `tuning-c.json` – Früheinstieg Micro-Caps (Dienst `tiefsee-c`, Daten in `data/c`)
+Statusberichte: Zweig `status`, Dateien `status.json`, `status-b.json`, `status-c.json`.

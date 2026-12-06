@@ -19,5 +19,6 @@ fi
 git pull -q --ff-only origin main
 node --check engine.js && node --check server/server.js
 systemctl restart tiefsee
+for b in tiefsee-b tiefsee-c; do systemctl is-enabled --quiet $b 2>/dev/null && systemctl restart $b || true; done
 post
 echo "Aktualisiert auf $(git log -1 --format='%h %s') und neu gestartet."
