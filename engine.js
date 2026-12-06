@@ -314,13 +314,14 @@ function shadowTick(){
     ST.shadowAt.set(c.addr,t);
     ST.shadow.unshift({a:c.addr,s:c.sym,t,v:c.verdict==='buy'?1:0,w:(c.wait&&c.wait[0]||'').slice(0,60),px:c.priceSol,mc:Math.round(c.mcap),pr:c.stage==='curve'?Math.round(c.progress??0):101,
       d:c.demand,b5:c.tx.m5.b,s5:c.tx.m5.s,v5:Math.round(c.vol.m5),c5:c.chg.m5,h1:c.chg.h1,age:Math.round((t-c.createdAt)/60000),sc:c.score,ch:+(c.chop||0).toFixed(1),
-      sp:+((c.price/lo60-1)*100).toFixed(1),hd:c.safe.holders??null,ins:c.safe.insiders??null,mx:1,mxT:0,mn:1,mnT:0,r1:null,r5:null,r15:null,done:0});
+      sp:+((c.price/lo60-1)*100).toFixed(1),hd:c.safe.holders??null,cv:c.stage==='curve'?1:0,spd:c.stage==='curve'?+((c.progress??0)/Math.max(.5,(t-c.createdAt)/60000)).toFixed(1):null,av:(c.tx.m5.b+c.tx.m5.s)?+(c.vol.m5/(c.tx.m5.b+c.tx.m5.s)/ST.solUsd).toFixed(3):null,ins:c.safe.insiders??null,mx:1,mxT:0,mn:1,mnT:0,r1:null,r5:null,r15:null,done:0});
   }
   if(ST.shadow.length>400)ST.shadow.length=400;
   for(const x of ST.shadow){
     if(x.done)continue;const dt=t-x.t;const c=ST.coins.get(x.a);
     if(dt>15*60000+5000||!c){x.done=1;continue}
     if(!c.priceSol||!fresh(c))continue;const r=c.priceSol/x.px;
+    if(x.cv&&x.g==null&&c.stage!=='curve')x.g=Math.round(dt/1000); // Zeitpunkt der Graduation
     if(!x.p)x.p=[];const k=Math.floor(dt/10000);while(x.p.length<k)x.p.push(x.p.length?x.p[x.p.length-1]:1);if(x.p.length===k)x.p.push(+r.toFixed(3)); // Verlauf alle 10 s für Backtests
     if(r>x.mx){x.mx=+r.toFixed(3);x.mxT=Math.round(dt/1000)}if(r<x.mn){x.mn=+r.toFixed(3);x.mnT=Math.round(dt/1000)}
     if(x.r1==null&&dt>=60000)x.r1=+r.toFixed(3);if(x.r5==null&&dt>=300000)x.r5=+r.toFixed(3);if(x.r15==null&&dt>=900000){x.r15=+r.toFixed(3);x.done=1}
