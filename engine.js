@@ -301,7 +301,33 @@ async function sell(p,frac,reason,urgent){
 
 /* ================= Bot ================= */
 function equity(){let v=ST.cash;for(const p of ST.pos)v+=markValue(p,ST.coins.get(p.addr));return v}
+// Schatten-Auswertung: jedes Kaufsignal (auch knapp verpasste) wird 15 Min. lang verfolgt, ohne zu handeln.
+// So lassen sich Einstiegsregeln mit vielen Fällen prüfen statt mit wenigen echten Trades.
+ST.shadow=store.get('shadow',[]);ST.shadowAt=new Map(ST.shadow.map(x=>[x.a,x.t]));
+function shadowTick(){
+  if(ST.mode!=='live')return;const t=now();
+  for(const c of ST.coins.values()){
+    if(!(c.verdict==='buy'||(c.verdict==='watch'&&c.score>=S.entryScore)))continue;
+    if(!c.priceSol||!fresh(c)||t-(ST.shadowAt.get(c.addr)||0)<30*60000)continue;
+    if((c.wait||[]).some(w=>w.startsWith('Bot beobachtet')))continue;
+    const h=c.hist;const lo60=h.length?Math.min(...h.filter(x=>x.t>=t-60000).map(x=>x.p)):c.price;
+    ST.shadowAt.set(c.addr,t);
+    ST.shadow.unshift({a:c.addr,s:c.sym,t,v:c.verdict==='buy'?1:0,w:(c.wait&&c.wait[0]||'').slice(0,60),px:c.priceSol,mc:Math.round(c.mcap),pr:c.stage==='curve'?Math.round(c.progress??0):101,
+      d:c.demand,b5:c.tx.m5.b,s5:c.tx.m5.s,v5:Math.round(c.vol.m5),c5:c.chg.m5,h1:c.chg.h1,age:Math.round((t-c.createdAt)/60000),sc:c.score,ch:+(c.chop||0).toFixed(1),
+      sp:+((c.price/lo60-1)*100).toFixed(1),hd:c.safe.holders??null,ins:c.safe.insiders??null,mx:1,mxT:0,mn:1,mnT:0,r1:null,r5:null,r15:null,done:0});
+  }
+  if(ST.shadow.length>400)ST.shadow.length=400;
+  for(const x of ST.shadow){
+    if(x.done)continue;const dt=t-x.t;const c=ST.coins.get(x.a);
+    if(dt>15*60000+5000||!c){x.done=1;continue}
+    if(!c.priceSol||!fresh(c))continue;const r=c.priceSol/x.px;
+    if(r>x.mx){x.mx=+r.toFixed(3);x.mxT=Math.round(dt/1000)}if(r<x.mn){x.mn=+r.toFixed(3);x.mnT=Math.round(dt/1000)}
+    if(x.r1==null&&dt>=60000)x.r1=+r.toFixed(3);if(x.r5==null&&dt>=300000)x.r5=+r.toFixed(3);if(x.r15==null&&dt>=900000){x.r15=+r.toFixed(3);x.done=1}
+  }
+  if(t-(ST.shadowSave||0)>60000){ST.shadowSave=t;store.set('shadow',ST.shadow.slice(0,300))}
+}
 function botTick(){
+  try{shadowTick()}catch(e){}
   // Ausstiege zuerst: bei jedem Tick wird die These neu geprüft
   for(const p of ST.pos.slice()){
     const c=ST.coins.get(p.addr);if(!c||ST.pending.has(p.addr)||!fresh(c))continue; // ohne frische Kursdaten nie verkaufen
@@ -567,7 +593,7 @@ function rtUpdate(k,v){
   if(k.kind==='curve'){const raw=b64u8(v.data[0]);if(raw.length<49)return;const dv=new DataView(raw.buffer);
     const vTok=Number(dv.getBigUint64(8,true))/1e6,vSol=Number(dv.getBigUint64(16,true))/1e9,done=raw[48];
     if(vTok>0&&vSol>0){c.stage='curve';c.rSol=vSol;c.rTok=vTok;rtApply(c)}
-    if(done){c.stage='amm';c.dex='pumpswap';rtUnsub(k.key);log(c.sym+': Bonding Curve abgeschlossen (Echtzeit).','',c.addr)}}
+    if(done){c.stage='amm';c.dex='pumpswap';rtUnsub(k.key);if(!c.gradLog){c.gradLog=1;log(c.sym+': Bonding Curve abgeschlossen (Echtzeit).','',c.addr)}}}
   else if(k.kind==='vault'){const amt=v.data?.parsed?.info?.tokenAmount?.uiAmount;if(amt==null)return;
     if(k.side==='sol')c._vSol=amt;else c._vTok=amt;
     if(c._vSol>0&&c._vTok>0){c.rSol=c._vSol;c.rTok=c._vTok;rtApply(c)}}
