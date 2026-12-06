@@ -1,1 +1,1 @@
-{"v":9,"bot":true,"note":"Schatten-Daten: Curve 35-80 % am schwächsten, nur noch ab 80 % oder graduiert","set":{"minProg3":80}}
+{"v":10,"bot":true,"note":"Kleinere Positionen: weniger Preis-Impact, solange kein Vorteil nachgewiesen ist","set":{"minProg3":80,"posPct":10}}
