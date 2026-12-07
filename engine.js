@@ -656,11 +656,19 @@ async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
     }
     // Liste klein halten: alte Wallets ohne Treffer entfernen
     const ks=Object.keys(COPY.w);if(ks.length>3000){ks.sort((a,b)=>(COPY.w[a].win*2-COPY.w[a].lose)-(COPY.w[b].win*2-COPY.w[b].lose));for(const k of ks.slice(0,ks.length-3000))delete COPY.w[k]}
+    // Kandidaten prüfen: wie oft handelt die Wallet? Dauerfeuer-Bots (Sniper, MEV) und Wallets mit nur zufälligen Treffern aussortieren
+    for(const[w,e]of Object.entries(COPY.w).filter(([w,e])=>e.win>=S.copyMinWins&&e.win>=e.lose*1.5&&!e.chk&&!e.off).slice(0,5)){
+      try{const r=await rpc('getSignaturesForAddress',[w,{limit:1000}]);e.chk=now();
+        const ts=r.filter(x=>x.blockTime).map(x=>x.blockTime*1000);const span=ts.length>1?(ts[0]-ts[ts.length-1])/3600000:0;
+        e.txh=span>0?+(ts.length/span).toFixed(1):ts.length;e.age=ts.length?Math.round((now()-ts[ts.length-1])/3600000):0;
+        e.bot=e.txh>60; // mehr als 60 Transaktionen pro Stunde: Bot, nicht kopierbar
+        log('Copy-Prüfung '+w.slice(0,4)+'…: '+e.win+' frühe Gewinner, '+e.lose+' Verlierer, '+e.txh+' Tx/Std.'+(e.bot?' → aussortiert (Dauerfeuer-Bot)':' → beobachtet'));
+        await wait(200)}catch(x){}}
     copySave();
   }catch(e){}finally{COPY.busy=false}
 }
-function copyRank(){ // beste Wallets: früh in mehreren Gewinnern, selten in Verlierern, eigene Copy-Bilanz nicht negativ
-  return Object.entries(COPY.w).filter(([w,e])=>e.win>=S.copyMinWins&&e.win>=e.lose*1.5&&!(e.n>=4&&e.pnl<0)&&!e.off)
+function copyRank(){ // beste Wallets: früh in mehreren Gewinnern, selten in Verlierern, geprüft (kein Dauerfeuer-Bot), eigene Copy-Bilanz nicht negativ
+  return Object.entries(COPY.w).filter(([w,e])=>e.win>=S.copyMinWins&&e.win>=e.lose*1.5&&!(e.n>=4&&e.pnl<0)&&!e.off&&e.chk&&!e.bot)
     .sort((a,b)=>(b[1].win*2-b[1].lose+b[1].pnl*5)-(a[1].win*2-a[1].lose+a[1].pnl*5)).slice(0,S.copyMax).map(([w])=>w);
 }
 function copyTick(){ // Abos für die beobachteten Wallets pflegen
