@@ -24,14 +24,14 @@ const every=(fn,ms)=>{(async()=>{for(;;){await wait(ms);try{await fn()}catch(e){
 
 /* ================= Einstellungen ================= */
 const DEF={
-  startSol:1, maxMcap:100000, minMcap:2500, sweetMcap:25000, minLiq:3000, entryScore:75, minDemand:45, minAge:3, maxChg5:120, strategy:3, minVol3:4000, minBuys3:30, minDemand3:60, minProg3:35, minLiq3:5000, early3:1, maxAvgTrade:1, minHolders3:100, pullback3:1, pullMin:12, pullMax:40, bounce:4, earlyMcap:10000, earlyBuys:45, earlyDemand:70, earlySize:50, trailMid:25, trailHigh:30, minLiq2:10000, minAge2:20, sl2:15, trailArm2:20, trail2:15, stagMin2:20, realtime:1, rtMax:40, bundleMode:1, bundleMax:45, bundleDemand:55, slBundle:15, bundleSellPts:5, maxDrop1h:30, maxChg1h:200, confirmSec:60, maxSpike:15, maxChop:10, volStop:1, slMax:35, lockArm:40, lockMin:5, maxPos:3, posPct:25, maxPosSol:0.6, maxImpact:2,
+  startSol:1, maxMcap:100000, minMcap:2500, sweetMcap:25000, minLiq:3000, entryScore:75, minDemand:45, minAge:3, maxChg5:120, strategy:3, minVol3:4000, minBuys3:30, minDemand3:60, minProg3:35, minLiq3:5000, early3:1, maxAvgTrade:1, minHolders3:100, pullback3:1, pullMin:12, pullMax:40, bounce:4, earlyMcap:10000, earlyBuys:45, earlyDemand:70, earlySize:50, trailMid:25, trailHigh:30, minLiq2:10000, minAge2:20, sl2:15, trailArm2:20, trail2:15, stagMin2:20, realtime:1, rtMax:40, bundleMode:1, bundleMax:45, bundleDemand:55, slBundle:15, bundleSellPts:5, maxDrop1h:30, maxChg1h:200, confirmSec:60, maxSpike:15, maxChop:10, copy:0, copyOnly:0, copyMax:15, copyMinWins:2, copyMaxMcap:300000, volStop:1, slMax:35, lockArm:40, lockMin:5, maxPos:3, posPct:25, maxPosSol:0.6, maxImpact:2,
   sl:22, tp1:80, tp1Pct:40, tp2:200, tp2Pct:30, trailArm:30, trail:20, trailTight:18, stagMin:12, maxHoldMin:240, exitScore:45,
   slipBuy:8, slipSell:25, slipPanic:60, latMin:350, latMax:1400, failRate:4,
   prio:0.0003, tip:0.0005, base:0.000005, platFee:0.75, feeCurve:1.25, feeSwap:0.30, feeRay:0.25
 };
 const SET_META=[
  ['Strategie',[['strategy','1 Sniper, 2 Ruhig (graduiert), 3 Momentum (neu + viel Volumen)'],['minVol3','Momentum: Mindest-Volumen 5 Min. (USD)'],['minBuys3','Momentum: Mindest-Käufe 5 Min.'],['minDemand3','Momentum: Mindest-Nachfrage (0-100)'],['minProg3','Momentum: Curve mindestens (%)'],['minLiq3','Momentum: Mindest-Liquidität (USD)'],['pullback3','Momentum: Kauf erst nach Rücksetzer (1 an, 0 aus)'],['pullMin','Rücksetzer mindestens (% unter 3-Min.-Hoch)'],['pullMax','Rücksetzer höchstens (%)'],['bounce','Drehung: über 30-s-Tief (%)'],['maxAvgTrade','Momentum: max. Ø Tradegröße (SOL)'],['minHolders3','Momentum: Mindest-Holder graduierte Coins'],['early3','Früheinstieg Micro-Caps (1 an, 0 aus)'],['earlyMcap','Früheinstieg: bis Market Cap (USD)'],['earlyBuys','Früheinstieg: Mindest-Käufe 5 Min.'],['earlyDemand','Früheinstieg: Mindest-Nachfrage'],['earlySize','Früheinstieg: Positionsgröße (% der normalen)'],['minLiq2','Ruhig: Mindest-Liquidität (USD)'],['minAge2','Ruhig: Mindestalter (Min.)'],['sl2','Ruhig: Stop-Loss (%)'],['trailArm2','Ruhig: Trailing ab (+%)'],['trail2','Ruhig: Trailing-Abstand (%)'],['stagMin2','Ruhig: Stagnation (Min.)']]],
- ['Konto & Auswahl',[['startSol','Start-Guthaben (SOL)'],['maxMcap','Max. Market Cap (USD)'],['minMcap','Min. Market Cap (USD)'],['sweetMcap','Bevorzugt bis Market Cap (USD)'],['minLiq','Min. Liquidität graduiert (USD)'],['entryScore','Kauf ab Score'],['minDemand','Mindest-Nachfrage für jeden Kauf (0-100)'],['minAge','Frühester Einstieg (Min. nach Launch)'],['maxChg5','Kein Kauf über +% in 5 Min.'],['maxDrop1h','Kein Kauf wenn 1 Std. unter −%'],['maxChg1h','Kein Kauf über +% in 1 Std.'],['confirmSec','Selbst beobachten vor Kauf (s)'],['maxSpike','Kein Kauf wenn +% über 60-s-Tief (0 aus)'],['maxChop','Kein Kauf wenn Schwankung 3 Min. über (%) (0 aus)'],['volStop','Stop an Schwankung anpassen, Größe kleiner (1 an, 0 aus)'],['slMax','Angepasster Stop höchstens (%)'],['maxPos','Max. offene Positionen'],['posPct','Positionsgröße (% der Equity)'],['maxPosSol','Max. Positionsgröße (SOL)'],['maxImpact','Max. Preis-Impact beim Kauf (%)']]],
+ ['Konto & Auswahl',[['startSol','Start-Guthaben (SOL)'],['maxMcap','Max. Market Cap (USD)'],['minMcap','Min. Market Cap (USD)'],['sweetMcap','Bevorzugt bis Market Cap (USD)'],['minLiq','Min. Liquidität graduiert (USD)'],['entryScore','Kauf ab Score'],['minDemand','Mindest-Nachfrage für jeden Kauf (0-100)'],['minAge','Frühester Einstieg (Min. nach Launch)'],['maxChg5','Kein Kauf über +% in 5 Min.'],['maxDrop1h','Kein Kauf wenn 1 Std. unter −%'],['maxChg1h','Kein Kauf über +% in 1 Std.'],['confirmSec','Selbst beobachten vor Kauf (s)'],['maxSpike','Kein Kauf wenn +% über 60-s-Tief (0 aus)'],['copy','Copy-Trading: Käufe guter Wallets nachmachen (1 an, 0 aus)'],['copyOnly','Nur Copy-Trading, keine eigenen Signale (1/0)'],['copyMax','Copy: max. beobachtete Wallets'],['copyMinWins','Copy: Wallet braucht mind. so viele frühe Treffer'],['copyMaxMcap','Copy: max. Market Cap beim Kauf (USD)'],['maxChop','Kein Kauf wenn Schwankung 3 Min. über (%) (0 aus)'],['volStop','Stop an Schwankung anpassen, Größe kleiner (1 an, 0 aus)'],['slMax','Angepasster Stop höchstens (%)'],['maxPos','Max. offene Positionen'],['posPct','Positionsgröße (% der Equity)'],['maxPosSol','Max. Positionsgröße (SOL)'],['maxImpact','Max. Preis-Impact beim Kauf (%)']]],
  ['Bundle-Coins',[['bundleMode','Modus: 0 blockieren, 1 mit Schutz, 2 frei'],['bundleMax','Max. Bundle-Anteil (%)'],['bundleDemand','Nötige Nachfrage bei 25% Bundles (0-100)'],['slBundle','Stop-Loss Bundle-Coins (%)'],['bundleSellPts','Raus wenn Bundle-Anteil fällt um (Punkte)']]],
  ['Echtzeit',[['realtime','Echtzeit-Kurse (1 an, 0 aus)'],['rtMax','Max. gleichzeitig beobachtete Coins']]],
  ['Ausstieg',[['sl','Stop-Loss (%)'],['tp1','Teilverkauf 1 bei (+%)'],['tp1Pct','… davon verkaufen (%)'],['tp2','Teilverkauf 2 bei (+%)'],['tp2Pct','… davon verkaufen (%)'],['trailArm','Trailing aktiv ab (+%)'],['trail','Trailing-Abstand (%)'],['trailTight','Trailing eng ab +150% (%)'],['trailMid','Momentum: Trailing ab +50% (%)'],['trailHigh','Momentum: Trailing ab +150% (%)'],['lockArm','Gewinn sichern ab Hoch (+%)'],['lockMin','… dann nie unter (+%) fallen lassen'],['stagMin','Stagnation: kein Hoch seit (Min.)'],['maxHoldMin','Max. Haltedauer (Min.)'],['exitScore','Verkauf wenn Score unter']]],
@@ -275,7 +275,7 @@ async function buyInner(c,sol,reason){
   log('Kaufe '+c.sym+' für '+sol.toFixed(3)+' SOL. '+reason,'',c.addr);
   const r=await execute('buy',c,sol,reason);if(!r)return;
   let p=ST.pos.find(x=>x.addr===c.addr);
-  if(!p){p={addr:c.addr,sym:c.sym,tok:0,cost:0,t0:now(),peak:0,peakT:now(),tp1:false,tp2:false,entryLiq:c.liqUsd,entryScore:c.score,realized:0,trailOn:false,bundled:c.bundled&&S.bundleMode==1,entryIns:c.safe.insiders,sl:c.entrySl||0};ST.pos.push(p)}
+  if(!p){p={addr:c.addr,sym:c.sym,tok:0,cost:0,t0:now(),peak:0,peakT:now(),tp1:false,tp2:false,entryLiq:c.liqUsd,entryScore:c.score,realized:0,trailOn:false,bundled:c.bundled&&S.bundleMode==1,entryIns:c.safe.insiders,sl:c.entrySl||0,copyW:c.copyW||null};ST.pos.push(p)}
   p.tok+=r.tokens;p.cost+=sol+txCost();
   p.peak=Math.max(p.peak,markRatio(p,c));
   if(!p.r0)p.r0=markRatio(p,c)||1; // Wert direkt nach Kauf (inkl. Kosten fürs Wieder-Verkaufen): Basis für den Stop-Loss
@@ -295,7 +295,7 @@ async function sell(p,frac,reason,urgent){
   p.tok-=tok;p.cost-=costShare;p.realized+=pnl;ST.realized+=pnl;
   ST.trades[0].pnl=pnl;
   log('Verkauf '+c.sym+' ('+(frac*100).toFixed(0)+'%): '+reason+'. Erlös '+r.sol.toFixed(3)+' SOL, PnL '+(pnl>=0?'+':'')+pnl.toFixed(3)+' SOL, Slippage '+r.slip.toFixed(2)+'%.',pnl>=0?'buy':'bad',c.addr);
-  if(p.tok<=1e-6||frac>=.999){ST.pos=ST.pos.filter(x=>x!==p);if(p.realized>=0)ST.wins++;else ST.losses++}
+  if(p.tok<=1e-6||frac>=.999){ST.pos=ST.pos.filter(x=>x!==p);if(p.realized>=0)ST.wins++;else ST.losses++;if(p.copyW)copyResult(p.copyW,p.realized)}
   saveAcct();dirty.all=true;return true;
 }
 
@@ -359,6 +359,7 @@ function botTick(){
     if(p.failN>=3&&g<0){p.failN=0;S.slipSell=Math.min(50,S.slipSell+10);log('Verkauf scheitert wiederholt: Slippage-Toleranz auf '+S.slipSell+'% erhöht','bad')}
   }
   if(!ST.bot)return;
+  if(S.copyOnly)return; // nur Copy-Trading: Käufe kommen aus copyBuy()
   if(ST.pos.length+(ST.buying||0)>=S.maxPos)return;
   const eq=equity();
   const cands=[...ST.coins.values()].filter(c=>c.verdict==='buy'&&fresh(c)&&!ST.seen.has(c.addr)&&!ST.pending.has(c.addr)&&c.mcap<=S.maxMcap).sort((a,b)=>b.score-a.score);
@@ -492,8 +493,8 @@ async function discover(){
     for(const c of arr.slice(0,ST.coins.size-160)){ST.coins.delete(c.addr);ST.gone.set(c.addr,t)}
     if(ST.gone.size>3000)for(const[k,v]of ST.gone)if(v<t-1800000)ST.gone.delete(k)}
 }
-async function refreshPairs(){
-  const list=[...ST.coins.keys()];
+async function refreshPairs(only){
+  const list=only||[...ST.coins.keys()];
   for(let i=0;i<list.length;i+=30){
     const chunk=list.slice(i,i+30);
     let pairs=[];try{pairs=await getJSON('https://api.dexscreener.com/tokens/v1/solana/'+chunk.join(','))}catch(e){continue}
@@ -574,10 +575,12 @@ async function rpc(m,p){const r=await fetch(rtHttp(),{method:'POST',headers:{'co
 function rtConnect(){
   try{RT.ws=new WebSocket(rtWs())}catch(e){return}
   RT.ws.onopen=()=>{RT.open=true;RT.subs.clear();RT.pend.clear();log('Echtzeit-Verbindung zur Blockchain steht ('+(rtKey()?'Helius':'öffentlicher Knoten')+').')};
-  RT.ws.onclose=()=>{RT.open=false;RT.subs.clear();RT.pend.clear();wait(3000).then(rtConnect)};
+  RT.ws.onclose=()=>{RT.open=false;RT.subs.clear();RT.pend.clear();COPY.subs.clear();COPY.bySid.clear();wait(3000).then(rtConnect)};
   RT.ws.onerror=()=>{};
   RT.ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}
+    if(d.id&&COPY.pend.has(d.id)){const w=COPY.pend.get(d.id);COPY.pend.delete(d.id);if(d.result!=null){COPY.subs.set(w,d.result);COPY.bySid.set(d.result,w)}return}
     if(d.id&&RT.pend.has(d.id)){const k=RT.pend.get(d.id);RT.pend.delete(d.id);if(d.result!=null){RT.subs.set(k.key,{sid:d.result,...k});RT.bySid.set(d.result,k)}return}
+    if(d.method==='logsNotification'){try{copyOnLog(d.params)}catch(x){}return}
     if(d.method==='accountNotification'){const k=RT.bySid.get(d.params.subscription);if(k)rtUpdate(k,d.params.result.value)}};
 }
 RT.bySid=new Map();
@@ -614,6 +617,95 @@ async function rtPool(c){ // PumpSwap-Pool: Tresor-Adressen aus dem Pool-Konto l
     const raw=b64u8(a.value.data[0]);const k=o=>b58(raw.slice(o,o+32));const baseMint=k(43),quoteMint=k(75);
     if(baseMint===c.addr&&quoteMint===WSOL)c._vaults={tok:k(139),sol:k(171)};}catch(e){c._vaults=undefined}
   return c._vaults}
+
+/* ================= Copy-Trading (nur Demo) =================
+   1. Lernen: Bei Coins aus der Schatten-Auswertung, die danach stark gestiegen (Gewinner) oder abgestürzt sind (Verlierer),
+      werden die Wallets gesammelt, die VOR dem Signal gekauft haben. Wallets, die früh in mehreren Gewinnern und selten in
+      Verlierern waren, kommen auf die Beobachtungsliste.
+   2. Beobachten: logsSubscribe je Wallet (Helius). Kauft eine Wallet einen Coin, kauft der Bot mit realistischer Verzögerung nach;
+      verkauft sie, verkauft der Bot auch. Ergebnis je Wallet wird mitgeschrieben, schlechte Wallets fliegen raus.
+   Keine Wallet, keine Keys, keine echten Orders: nur Beobachtung öffentlicher Transaktionen. */
+const COPY={w:store.get('copyW',{}),done:new Set(store.get('copyDone',[])),subs:new Map(),bySid:new Map(),pend:new Map(),seenSig:new Set(),chk:new Map(),hr:{t:0,n:0},busy:false,q:[],last:new Map(),n:{log:0,tx:0,buy:0,sell:0}};
+const SYS=new Set(['11111111111111111111111111111111','TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','ComputeBudget111111111111111111111111111111']);
+function copySave(){store.set('copyW',COPY.w);store.set('copyDone',[...COPY.done].slice(-600))}
+async function txWalletDeltas(sig){ // Token-Änderungen je Unterzeichner-Wallet aus einer Transaktion
+  let tx=null;for(let i=0;i<3&&!tx;i++){try{tx=await rpc('getTransaction',[sig,{encoding:'jsonParsed',maxSupportedTransactionVersion:0,commitment:'confirmed'}])}catch(e){}if(!tx)await wait(500)}
+  COPY.n.tx++;if(!tx||tx.meta?.err)return null;
+  const keys=(tx.transaction?.message?.accountKeys||[]).map(k=>typeof k==='string'?{pubkey:k,signer:false}:k);
+  const signers=new Set(keys.filter(k=>k.signer).map(k=>k.pubkey));
+  const m=new Map();const add=(b,sgn)=>{if(!b||!signers.has(b.owner)||b.mint===WSOL)return;const k=b.owner+'|'+b.mint;m.set(k,(m.get(k)||0)+sgn*(+b.uiTokenAmount?.uiAmount||0))};
+  for(const b of tx.meta?.preTokenBalances||[])add(b,-1);for(const b of tx.meta?.postTokenBalances||[])add(b,1);
+  const out=[];for(const[k,v]of m){if(Math.abs(v)<1e-9)continue;const[owner,mint]=k.split('|');out.push({owner,mint,d:v,post:0})}
+  for(const o of out){const pb=(tx.meta?.postTokenBalances||[]).find(b=>b.owner===o.owner&&b.mint===o.mint);o.post=+pb?.uiTokenAmount?.uiAmount||0}
+  return{t:(tx.blockTime||0)*1000,out};
+}
+async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
+  if(!S.copy||ST.mode!=='live'||!rtKey()||COPY.busy)return;COPY.busy=true;
+  try{
+    const cand=(ST.shadow||[]).filter(x=>x.done&&!COPY.done.has(x.a+'|'+x.t)&&(x.mx>=2||(x.mn<=0.6&&x.mx<1.15))).slice(0,2);
+    for(const x of cand){
+      COPY.done.add(x.a+'|'+x.t);const win=x.mx>=2;
+      // Signaturen rund um das Signal: frühe Käufer = in den 10 Min. vor dem Signal
+      let sigs=[],before;for(let pg=0;pg<4;pg++){const r=await rpc('getSignaturesForAddress',[x.a,{limit:1000,before}]).catch(()=>[]);if(!r.length)break;sigs.push(...r);before=r[r.length-1].signature;if((r[r.length-1].blockTime||0)*1000<x.t-600000)break}
+      const early=sigs.filter(s=>!s.err&&s.blockTime&&s.blockTime*1000<=x.t&&s.blockTime*1000>=x.t-600000)
+        .slice(-40);
+      const buyers=new Set();
+      for(const s of early){const r=await txWalletDeltas(s.signature);await wait(120);if(!r)continue;for(const o of r.out)if(o.mint===x.a&&o.d>0&&!SYS.has(o.owner))buyers.add(o.owner)}
+      for(const w of buyers){const e=COPY.w[w]||(COPY.w[w]={win:0,lose:0,n:0,pnl:0,t:now()});if(win)e.win++;else e.lose++;e.t=now()}
+      log('Copy-Lernen: '+x.s+' ('+(win?'Gewinner, Hoch ×'+x.mx:'Verlierer')+'): '+buyers.size+' frühe Käufer erfasst.');
+    }
+    // Liste klein halten: alte Wallets ohne Treffer entfernen
+    const ks=Object.keys(COPY.w);if(ks.length>3000){ks.sort((a,b)=>(COPY.w[a].win*2-COPY.w[a].lose)-(COPY.w[b].win*2-COPY.w[b].lose));for(const k of ks.slice(0,ks.length-3000))delete COPY.w[k]}
+    copySave();
+  }catch(e){}finally{COPY.busy=false}
+}
+function copyRank(){ // beste Wallets: früh in mehreren Gewinnern, selten in Verlierern, eigene Copy-Bilanz nicht negativ
+  return Object.entries(COPY.w).filter(([w,e])=>e.win>=S.copyMinWins&&e.win>=e.lose*1.5&&!(e.n>=4&&e.pnl<0)&&!e.off)
+    .sort((a,b)=>(b[1].win*2-b[1].lose+b[1].pnl*5)-(a[1].win*2-a[1].lose+a[1].pnl*5)).slice(0,S.copyMax).map(([w])=>w);
+}
+function copyTick(){ // Abos für die beobachteten Wallets pflegen
+  if(!S.copy||ST.mode!=='live'||!RT.open)return;
+  const want=new Set(copyRank());
+  for(const w of want)if(!COPY.subs.has(w)&&![...COPY.pend.values()].includes(w)){const id=++RT.id;COPY.pend.set(id,w);RT.ws.send(JSON.stringify({jsonrpc:'2.0',id,method:'logsSubscribe',params:[{mentions:[w]},{commitment:'confirmed'}]}))}
+  for(const[w,sid]of COPY.subs)if(!want.has(w)){COPY.subs.delete(w);COPY.bySid.delete(sid);RT.ws.send(JSON.stringify({jsonrpc:'2.0',id:++RT.id,method:'logsUnsubscribe',params:[sid]}))}
+}
+function copyOnLog(pr){
+  const w=COPY.bySid.get(pr.subscription);const v=pr.result?.value;if(!w||!v||v.err)return;
+  if(COPY.seenSig.has(v.signature))return;COPY.seenSig.add(v.signature);if(COPY.seenSig.size>5000)COPY.seenSig.clear();
+  COPY.n.log++;
+  // RPC-Guthaben schonen: ohne eigene Position höchstens 1 Abfrage je Wallet in 20 s, insgesamt max. 600 je Stunde
+  const t=now(),held=ST.pos.some(p=>p.copyW===w);if(!held&&t-(COPY.chk.get(w)||0)<20000)return;
+  if(t-COPY.hr.t>3600000){COPY.hr={t,n:0}}if(COPY.hr.n>=600&&!held)return;COPY.hr.n++;COPY.chk.set(w,t);
+  copyHandle(w,v.signature);
+}
+async function copyHandle(w,sig){
+  const r=await txWalletDeltas(sig);if(!r)return;
+  for(const o of r.out){if(o.owner!==w)continue;
+    if(o.d>0)await copyBuy(w,o.mint);
+    else{const p=ST.pos.find(x=>x.addr===o.mint);if(p&&ST.bot&&(o.post<=0||(-o.d)/(o.post-o.d)>=.5)){COPY.n.sell++;sell(p,1,'Copy: Wallet '+w.slice(0,4)+'… verkauft ('+Math.round((-o.d)/(o.post-o.d)*100)+'% ihrer Menge)')}}}
+}
+async function copyBuy(w,mint){
+  if(!ST.bot||ST.seen.has(mint)||ST.pending.has(mint)||ST.pos.some(p=>p.addr===mint))return;
+  if(ST.pos.length+(ST.buying||0)>=S.maxPos)return;
+  if(now()-(COPY.last.get(w)||0)<300000)return; // höchstens 1 Kopie je Wallet in 5 Min.
+  let c=ST.coins.get(mint);if(!c){c=newCoin({addr:mint});ST.coins.set(mint,c)}
+  if(!c.pair||now()-(c.upd||0)>20000)await refreshPairs([mint]);
+  const why=x=>{log('Copy '+(c.sym||mint.slice(0,4))+' übersprungen: '+x,'',mint)};
+  if(!c.pair)return why('kein Pool bei DexScreener');
+  if(!(c.dex==='pumpfun'||c.dex==='pumpswap'))return why('Börse '+c.dex+' ohne Echtzeit-Kurs');
+  if(c.quoteSol===false)return why('nicht gegen SOL gehandelt');
+  if(c.mcap>S.copyMaxMcap)return why('Market Cap '+fUsd(c.mcap)+' zu hoch');
+  if(c.safe.loaded&&c.hard.length)return why(c.hard[0]);
+  if(c.liqUsd<3000)return why('Liquidität unter $3K');
+  const eq=equity();let size=Math.min(S.maxPosSol,eq*S.posPct/100);
+  const{x}=reserves(c);const capImp=x*(Math.sqrt(1+S.maxImpact/100)-1)/(1-feePct(c));if(capImp<size)size=capImp;
+  if(size<0.02)return why('Pool zu dünn');
+  COPY.last.set(w,now());COPY.n.buy++;c.copyW=w;
+  const e=COPY.w[w]||{};await buy(c,+size.toFixed(4),'Copy: Wallet '+w.slice(0,4)+'… ('+(e.win||0)+' frühe Gewinner, Copy-Bilanz '+((e.pnl||0)>=0?'+':'')+(e.pnl||0).toFixed(3)+' SOL)');
+  c.copyW=null;
+}
+function copyResult(w,pnl){const e=COPY.w[w]||(COPY.w[w]={win:0,lose:0,n:0,pnl:0,t:now()});e.n++;e.pnl+=pnl;
+  if(e.n>=4&&e.pnl<0&&!e.off){e.off=true;log('Copy: Wallet '+w.slice(0,4)+'… aussortiert (Bilanz '+e.pnl.toFixed(3)+' SOL nach '+e.n+' Kopien).','bad')}copySave()}
 async function rtSync(){
   if(ST.mode!=='live'||!S.realtime)return;
   if(!RT.ws||RT.ws.readyState>1){rtConnect();return}
@@ -646,7 +738,7 @@ async function startEngine(opt={}){
     ST.mode='live';ST.solUsd=store.get('solUsd',ST.solUsd);
     restoreAcct();
     log('Live-Modus: Verbindung zu den Daten-APIs steht ('+(LIVE.base==='proxy'?'über lokalen Server':opt.server?'Server':'direkt')+').');
-    discover();every(discover,15000);every(refreshPairs,4000);every(rugTick,2200);every(rtSync,3000);
+    discover();every(discover,15000);every(refreshPairs,4000);every(rugTick,2200);every(rtSync,3000);every(copyTick,10000);every(copyLearn,120000);
   }else{
     ST.mode='sim';SPEED=4;
     log('Simulationsmodus: synthetischer Markt mit realistischer AMM-Mechanik. SOL-Preis fest auf $'+ST.solUsd+'.');
