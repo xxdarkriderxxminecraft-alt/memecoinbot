@@ -642,7 +642,7 @@ async function txWalletDeltas(sig){ // Token-Änderungen je Unterzeichner-Wallet
 async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
   if(!S.copy||ST.mode!=='live'||!rtKey()||COPY.busy)return;COPY.busy=true;
   try{
-    const cand=(ST.shadow||[]).filter(x=>x.done&&!COPY.done.has(x.a+'|'+x.t)&&(x.mx>=2||(x.mn<=0.6&&x.mx<1.15))).slice(0,2);
+    const cand=(ST.shadow||[]).filter(x=>x.done&&now()-x.t<3*3600000&&!COPY.done.has(x.a+'|'+x.t)&&(x.mx>=2||(x.mn<=0.6&&x.mx<1.15))).sort((a,b)=>b.t-a.t).slice(0,2); // neueste zuerst: ältere Coins haben zu viele spätere Transaktionen
     for(const x of cand){
       COPY.done.add(x.a+'|'+x.t);const win=x.mx>=2;
       // Signaturen rund um das Signal: frühe Käufer = in den 10 Min. vor dem Signal
