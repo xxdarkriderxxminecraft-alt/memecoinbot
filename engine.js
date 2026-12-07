@@ -315,6 +315,7 @@ function shadowTick(){
     ST.shadow.unshift({a:c.addr,s:c.sym,t,v:c.verdict==='buy'?1:0,w:(c.wait&&c.wait[0]||'').slice(0,60),px:c.priceSol,mc:Math.round(c.mcap),pr:c.stage==='curve'?Math.round(c.progress??0):101,
       d:c.demand,b5:c.tx.m5.b,s5:c.tx.m5.s,v5:Math.round(c.vol.m5),c5:c.chg.m5,h1:c.chg.h1,age:Math.round((t-c.createdAt)/60000),sc:c.score,ch:+(c.chop||0).toFixed(1),
       sp:+((c.price/lo60-1)*100).toFixed(1),hd:c.safe.holders??null,cv:c.stage==='curve'?1:0,spd:c.stage==='curve'?+((c.progress??0)/Math.max(.5,(t-c.createdAt)/60000)).toFixed(1):null,av:(c.tx.m5.b+c.tx.m5.s)?+(c.vol.m5/(c.tx.m5.b+c.tx.m5.s)/ST.solUsd).toFixed(3):null,ins:c.safe.insiders??null,mx:1,mxT:0,mn:1,mnT:0,r1:null,r5:null,r15:null,done:0});
+    if(S.copy)copySnap(ST.shadow[0]);
   }
   if(ST.shadow.length>400)ST.shadow.length=400;
   for(const x of ST.shadow){
@@ -625,7 +626,7 @@ async function rtPool(c){ // PumpSwap-Pool: Tresor-Adressen aus dem Pool-Konto l
    2. Beobachten: logsSubscribe je Wallet (Helius). Kauft eine Wallet einen Coin, kauft der Bot mit realistischer Verzögerung nach;
       verkauft sie, verkauft der Bot auch. Ergebnis je Wallet wird mitgeschrieben, schlechte Wallets fliegen raus.
    Keine Wallet, keine Keys, keine echten Orders: nur Beobachtung öffentlicher Transaktionen. */
-const COPY={w:store.get('copyW',{}),done:new Set(store.get('copyDone',[])),subs:new Map(),bySid:new Map(),pend:new Map(),seenSig:new Set(),chk:new Map(),hr:{t:0,n:0},busy:false,q:[],last:new Map(),n:{log:0,tx:0,buy:0,sell:0}};
+const COPY={w:store.get('copyW',{}),done:new Set(store.get('copyDone',[])),subs:new Map(),bySid:new Map(),pend:new Map(),seenSig:new Set(),chk:new Map(),snap:new Map(),hr:{t:0,n:0},busy:false,q:[],last:new Map(),n:{log:0,tx:0,buy:0,sell:0}};
 const SYS=new Set(['11111111111111111111111111111111','TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','ComputeBudget111111111111111111111111111111']);
 function copySave(){store.set('copyW',COPY.w);store.set('copyDone',[...COPY.done].slice(-600))}
 async function txWalletDeltas(sig){ // Token-Änderungen je Unterzeichner-Wallet aus einer Transaktion
@@ -639,6 +640,10 @@ async function txWalletDeltas(sig){ // Token-Änderungen je Unterzeichner-Wallet
   for(const o of out){const pb=(tx.meta?.postTokenBalances||[]).find(b=>b.owner===o.owner&&b.mint===o.mint);o.post=+pb?.uiTokenAmount?.uiAmount||0}
   return{t:(tx.blockTime||0)*1000,out};
 }
+async function copySnap(x){ // beim Signal sofort die Käufe der letzten 10 Min. merken (später sind sie unter Tausenden neuen Transaktionen begraben)
+  if(!rtKey())return;try{const r=await rpc('getSignaturesForAddress',[x.a,{limit:1000}]);
+    const sg=r.filter(s=>!s.err&&s.blockTime&&s.blockTime*1000>=x.t-600000).map(s=>s.signature);
+    COPY.snap.set(x.a+'|'+x.t,sg.slice(-40));if(COPY.snap.size>500)COPY.snap.delete(COPY.snap.keys().next().value)}catch(e){}}
 async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
   if(!S.copy||ST.mode!=='live'||!rtKey()||COPY.busy)return;COPY.busy=true;
   try{
@@ -646,8 +651,9 @@ async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
     for(const x of cand){
       COPY.done.add(x.a+'|'+x.t);const win=x.mx>=2;
       // Signaturen rund um das Signal: frühe Käufer = in den 10 Min. vor dem Signal
-      let sigs=[],before;for(let pg=0;pg<8;pg++){const r=await rpc('getSignaturesForAddress',[x.a,{limit:1000,before}]).catch(()=>[]);if(!r.length)break;sigs.push(...r);before=r[r.length-1].signature;if((r[r.length-1].blockTime||0)*1000<x.t-600000)break}
-      const early=sigs.filter(s=>!s.err&&s.blockTime&&s.blockTime*1000<=x.t&&s.blockTime*1000>=x.t-600000)
+      const snap=COPY.snap.get(x.a+'|'+x.t);let sigs=[],before;
+      if(!snap)for(let pg=0;pg<8;pg++){const r=await rpc('getSignaturesForAddress',[x.a,{limit:1000,before}]).catch(()=>[]);if(!r.length)break;sigs.push(...r);before=r[r.length-1].signature;if((r[r.length-1].blockTime||0)*1000<x.t-600000)break}
+      const early=snap?snap.map(signature=>({signature})):sigs.filter(s=>!s.err&&s.blockTime&&s.blockTime*1000<=x.t&&s.blockTime*1000>=x.t-600000)
         .slice(-40);
       const buyers=new Set();
       for(const s of early){const r=await txWalletDeltas(s.signature);await wait(120);if(!r)continue;for(const o of r.out)if(o.mint===x.a&&o.d>0&&!SYS.has(o.owner))buyers.add(o.owner)}
