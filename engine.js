@@ -646,7 +646,7 @@ async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
     for(const x of cand){
       COPY.done.add(x.a+'|'+x.t);const win=x.mx>=2;
       // Signaturen rund um das Signal: frühe Käufer = in den 10 Min. vor dem Signal
-      let sigs=[],before;for(let pg=0;pg<4;pg++){const r=await rpc('getSignaturesForAddress',[x.a,{limit:1000,before}]).catch(()=>[]);if(!r.length)break;sigs.push(...r);before=r[r.length-1].signature;if((r[r.length-1].blockTime||0)*1000<x.t-600000)break}
+      let sigs=[],before;for(let pg=0;pg<8;pg++){const r=await rpc('getSignaturesForAddress',[x.a,{limit:1000,before}]).catch(()=>[]);if(!r.length)break;sigs.push(...r);before=r[r.length-1].signature;if((r[r.length-1].blockTime||0)*1000<x.t-600000)break}
       const early=sigs.filter(s=>!s.err&&s.blockTime&&s.blockTime*1000<=x.t&&s.blockTime*1000>=x.t-600000)
         .slice(-40);
       const buyers=new Set();
