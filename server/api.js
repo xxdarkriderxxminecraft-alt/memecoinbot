@@ -46,6 +46,6 @@ globalThis.API={
       pos:ST.pos.map(p=>({sym:p.sym,addr:p.addr,cost:r2(p.cost),val:r2(markValue(p,ST.coins.get(p.addr))),peak:r2(p.peak),since:new Date(p.t0).toISOString(),tp1:!!p.tp1,tp2:!!p.tp2})),
       trades:ST.trades.slice(0,120).map(t=>({t:new Date(t.t).toISOString(),sym:t.sym,side:t.side,reason:t.reason,sol:r2(t.sol),pnl:r2(t.pnl),slip:r2(t.slip),imp:r2(t.imp),fees:r2(t.fees),lat:t.lat,rtAge:t.src,gap:t.gap,px:t.px})),
       log:ST.log.slice(0,80).map(l=>new Date(l.t).toISOString().slice(11,19)+' '+l.msg),
-      coins:{total:coins.length,byVerdict:cnt},top,S,shadow:(ST.shadow||[]).slice(0,300),copy:S.copy?{n:COPY.n,watch:copyRank().map(w=>({w,...COPY.w[w]})),known:Object.keys(COPY.w).length,subs:COPY.subs.size}:null};
+      coins:{total:coins.length,byVerdict:cnt},top,S,shadow:(ST.shadow||[]).slice(0,300),copy:S.copy?{n:COPY.n,watch:copyRank().map(w=>({w,...COPY.w[w]})),known:Object.keys(COPY.w).length,top:Object.entries(COPY.w).sort((x,y)=>(y[1].win-y[1].lose*.5)-(x[1].win-x[1].lose*.5)).slice(0,8).map(([w,e])=>({w:w.slice(0,6),win:e.win,lose:e.lose,txh:e.txh,bot:e.bot})),dist:Object.values(COPY.w).reduce((m,e)=>{m[e.win]=(m[e.win]||0)+1;return m},{}),subs:COPY.subs.size}:null};
   }
 };
