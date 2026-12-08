@@ -24,14 +24,14 @@ const every=(fn,ms)=>{(async()=>{for(;;){await wait(ms);try{await fn()}catch(e){
 
 /* ================= Einstellungen ================= */
 const DEF={
-  startSol:1, maxMcap:100000, minMcap:2500, sweetMcap:25000, minLiq:3000, entryScore:75, minDemand:45, minAge:3, maxChg5:120, strategy:3, minVol3:4000, minBuys3:30, minDemand3:60, minProg3:35, minLiq3:5000, early3:1, maxAvgTrade:1, minHolders3:100, pullback3:1, pullMin:12, pullMax:40, bounce:4, earlyMcap:10000, earlyBuys:45, earlyDemand:70, earlySize:50, trailMid:25, trailHigh:30, minLiq2:10000, minAge2:20, sl2:15, trailArm2:20, trail2:15, stagMin2:20, realtime:1, rtMax:40, bundleMode:1, bundleMax:45, bundleDemand:55, slBundle:15, bundleSellPts:5, maxDrop1h:30, maxChg1h:200, confirmSec:60, maxSpike:15, maxChop:10, copy:0, copyOnly:0, copyMax:15, copyMinWins:2, copyStrongWins:3, copyMaxMcap:300000, volStop:1, slMax:35, lockArm:40, lockMin:5, maxPos:3, posPct:25, maxPosSol:0.6, maxImpact:2,
+  startSol:1, maxMcap:100000, minMcap:2500, sweetMcap:25000, minLiq:3000, entryScore:75, minDemand:45, minAge:3, maxChg5:120, strategy:3, minVol3:4000, minBuys3:30, minDemand3:60, minProg3:35, minLiq3:5000, early3:1, maxAvgTrade:1, minHolders3:100, pullback3:1, pullMin:12, pullMax:40, bounce:4, earlyMcap:10000, earlyBuys:45, earlyDemand:70, earlySize:50, trailMid:25, trailHigh:30, minLiq2:10000, minAge2:20, sl2:15, trailArm2:20, trail2:15, stagMin2:20, realtime:1, rtMax:40, bundleMode:1, bundleMax:45, bundleDemand:55, slBundle:15, bundleSellPts:5, maxDrop1h:30, maxChg1h:200, confirmSec:60, maxSpike:15, maxChop:10, copy:0, copyOnly:0, copyMax:15, copyMinWins:2, copyStrongWins:3, copyMinHold:60, copyMaxMcap:300000, volStop:1, slMax:35, lockArm:40, lockMin:5, maxPos:3, posPct:25, maxPosSol:0.6, maxImpact:2,
   sl:22, tp1:80, tp1Pct:40, tp2:200, tp2Pct:30, trailArm:30, trail:20, trailTight:18, stagMin:12, maxHoldMin:240, exitScore:45,
   slipBuy:8, slipSell:25, slipPanic:60, latMin:350, latMax:1400, failRate:4,
   prio:0.0003, tip:0.0005, base:0.000005, platFee:0.75, feeCurve:1.25, feeSwap:0.30, feeRay:0.25
 };
 const SET_META=[
  ['Strategie',[['strategy','1 Sniper, 2 Ruhig (graduiert), 3 Momentum (neu + viel Volumen)'],['minVol3','Momentum: Mindest-Volumen 5 Min. (USD)'],['minBuys3','Momentum: Mindest-Käufe 5 Min.'],['minDemand3','Momentum: Mindest-Nachfrage (0-100)'],['minProg3','Momentum: Curve mindestens (%)'],['minLiq3','Momentum: Mindest-Liquidität (USD)'],['pullback3','Momentum: Kauf erst nach Rücksetzer (1 an, 0 aus)'],['pullMin','Rücksetzer mindestens (% unter 3-Min.-Hoch)'],['pullMax','Rücksetzer höchstens (%)'],['bounce','Drehung: über 30-s-Tief (%)'],['maxAvgTrade','Momentum: max. Ø Tradegröße (SOL)'],['minHolders3','Momentum: Mindest-Holder graduierte Coins'],['early3','Früheinstieg Micro-Caps (1 an, 0 aus)'],['earlyMcap','Früheinstieg: bis Market Cap (USD)'],['earlyBuys','Früheinstieg: Mindest-Käufe 5 Min.'],['earlyDemand','Früheinstieg: Mindest-Nachfrage'],['earlySize','Früheinstieg: Positionsgröße (% der normalen)'],['minLiq2','Ruhig: Mindest-Liquidität (USD)'],['minAge2','Ruhig: Mindestalter (Min.)'],['sl2','Ruhig: Stop-Loss (%)'],['trailArm2','Ruhig: Trailing ab (+%)'],['trail2','Ruhig: Trailing-Abstand (%)'],['stagMin2','Ruhig: Stagnation (Min.)']]],
- ['Konto & Auswahl',[['startSol','Start-Guthaben (SOL)'],['maxMcap','Max. Market Cap (USD)'],['minMcap','Min. Market Cap (USD)'],['sweetMcap','Bevorzugt bis Market Cap (USD)'],['minLiq','Min. Liquidität graduiert (USD)'],['entryScore','Kauf ab Score'],['minDemand','Mindest-Nachfrage für jeden Kauf (0-100)'],['minAge','Frühester Einstieg (Min. nach Launch)'],['maxChg5','Kein Kauf über +% in 5 Min.'],['maxDrop1h','Kein Kauf wenn 1 Std. unter −%'],['maxChg1h','Kein Kauf über +% in 1 Std.'],['confirmSec','Selbst beobachten vor Kauf (s)'],['maxSpike','Kein Kauf wenn +% über 60-s-Tief (0 aus)'],['copy','Copy-Trading: Käufe guter Wallets nachmachen (1 an, 0 aus)'],['copyOnly','Nur Copy-Trading, keine eigenen Signale (1/0)'],['copyMax','Copy: max. beobachtete Wallets'],['copyMinWins','Copy: Wallet braucht mind. so viele frühe Treffer'],['copyStrongWins','Copy: volle Größe erst ab so vielen Treffern (darunter halbe)'],['copyMaxMcap','Copy: max. Market Cap beim Kauf (USD)'],['maxChop','Kein Kauf wenn Schwankung 3 Min. über (%) (0 aus)'],['volStop','Stop an Schwankung anpassen, Größe kleiner (1 an, 0 aus)'],['slMax','Angepasster Stop höchstens (%)'],['maxPos','Max. offene Positionen'],['posPct','Positionsgröße (% der Equity)'],['maxPosSol','Max. Positionsgröße (SOL)'],['maxImpact','Max. Preis-Impact beim Kauf (%)']]],
+ ['Konto & Auswahl',[['startSol','Start-Guthaben (SOL)'],['maxMcap','Max. Market Cap (USD)'],['minMcap','Min. Market Cap (USD)'],['sweetMcap','Bevorzugt bis Market Cap (USD)'],['minLiq','Min. Liquidität graduiert (USD)'],['entryScore','Kauf ab Score'],['minDemand','Mindest-Nachfrage für jeden Kauf (0-100)'],['minAge','Frühester Einstieg (Min. nach Launch)'],['maxChg5','Kein Kauf über +% in 5 Min.'],['maxDrop1h','Kein Kauf wenn 1 Std. unter −%'],['maxChg1h','Kein Kauf über +% in 1 Std.'],['confirmSec','Selbst beobachten vor Kauf (s)'],['maxSpike','Kein Kauf wenn +% über 60-s-Tief (0 aus)'],['copy','Copy-Trading: Käufe guter Wallets nachmachen (1 an, 0 aus)'],['copyOnly','Nur Copy-Trading, keine eigenen Signale (1/0)'],['copyMax','Copy: max. beobachtete Wallets'],['copyMinWins','Copy: Wallet braucht mind. so viele frühe Treffer'],['copyStrongWins','Copy: volle Größe erst ab so vielen Treffern (darunter halbe)'],['copyMinHold','Copy: Wallet aussortieren, wenn sie 2× schneller als so viele Sekunden wieder verkauft'],['copyMaxMcap','Copy: max. Market Cap beim Kauf (USD)'],['maxChop','Kein Kauf wenn Schwankung 3 Min. über (%) (0 aus)'],['volStop','Stop an Schwankung anpassen, Größe kleiner (1 an, 0 aus)'],['slMax','Angepasster Stop höchstens (%)'],['maxPos','Max. offene Positionen'],['posPct','Positionsgröße (% der Equity)'],['maxPosSol','Max. Positionsgröße (SOL)'],['maxImpact','Max. Preis-Impact beim Kauf (%)']]],
  ['Bundle-Coins',[['bundleMode','Modus: 0 blockieren, 1 mit Schutz, 2 frei'],['bundleMax','Max. Bundle-Anteil (%)'],['bundleDemand','Nötige Nachfrage bei 25% Bundles (0-100)'],['slBundle','Stop-Loss Bundle-Coins (%)'],['bundleSellPts','Raus wenn Bundle-Anteil fällt um (Punkte)']]],
  ['Echtzeit',[['realtime','Echtzeit-Kurse (1 an, 0 aus)'],['rtMax','Max. gleichzeitig beobachtete Coins']]],
  ['Ausstieg',[['sl','Stop-Loss (%)'],['tp1','Teilverkauf 1 bei (+%)'],['tp1Pct','… davon verkaufen (%)'],['tp2','Teilverkauf 2 bei (+%)'],['tp2Pct','… davon verkaufen (%)'],['trailArm','Trailing aktiv ab (+%)'],['trail','Trailing-Abstand (%)'],['trailTight','Trailing eng ab +150% (%)'],['trailMid','Momentum: Trailing ab +50% (%)'],['trailHigh','Momentum: Trailing ab +150% (%)'],['lockArm','Gewinn sichern ab Hoch (+%)'],['lockMin','… dann nie unter (+%) fallen lassen'],['stagMin','Stagnation: kein Hoch seit (Min.)'],['maxHoldMin','Max. Haltedauer (Min.)'],['exitScore','Verkauf wenn Score unter']]],
@@ -626,7 +626,7 @@ async function rtPool(c){ // PumpSwap-Pool: Tresor-Adressen aus dem Pool-Konto l
    2. Beobachten: logsSubscribe je Wallet (Helius). Kauft eine Wallet einen Coin, kauft der Bot mit realistischer Verzögerung nach;
       verkauft sie, verkauft der Bot auch. Ergebnis je Wallet wird mitgeschrieben, schlechte Wallets fliegen raus.
    Keine Wallet, keine Keys, keine echten Orders: nur Beobachtung öffentlicher Transaktionen. */
-const COPY={w:store.get('copyW',{}),done:new Set(store.get('copyDone',[])),subs:new Map(),bySid:new Map(),pend:new Map(),seenSig:new Set(),chk:new Map(),snap:new Map(),hr:{t:0,n:0},busy:false,q:[],last:new Map(),n:{log:0,tx:0,buy:0,sell:0}};
+const COPY={w:store.get('copyW',{}),done:new Set(store.get('copyDone',[])),subs:new Map(),bySid:new Map(),pend:new Map(),seenSig:new Set(),chk:new Map(),snap:new Map(),hr:{t:0,n:0},busy:false,q:[],last:new Map(),bt:new Map(),n:{log:0,tx:0,buy:0,sell:0}};
 const SYS=new Set(['11111111111111111111111111111111','TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','ComputeBudget111111111111111111111111111111']);
 function copySave(){store.set('copyW',COPY.w);store.set('copyDone',[...COPY.done].slice(-600))}
 async function txWalletDeltas(sig){ // Token-Änderungen je Unterzeichner-Wallet aus einer Transaktion
@@ -674,7 +674,7 @@ async function copyLearn(){ // Wallets aus der Schatten-Auswertung lernen
   }catch(e){}finally{COPY.busy=false}
 }
 function copyRank(){ // beste Wallets: früh in mehreren Gewinnern, selten in Verlierern, geprüft (kein Dauerfeuer-Bot), eigene Copy-Bilanz nicht negativ
-  return Object.entries(COPY.w).filter(([w,e])=>e.win>=S.copyMinWins&&e.win>=e.lose*1.5&&!(e.n>=4&&e.pnl<0)&&!e.off&&e.chk&&!e.bot)
+  return Object.entries(COPY.w).filter(([w,e])=>e.win>=S.copyMinWins&&e.win>=e.lose*1.5&&!(e.n>=3&&e.pnl<0)&&!e.off&&e.chk&&!e.bot)
     .sort((a,b)=>(b[1].win*2-b[1].lose+b[1].pnl*5)-(a[1].win*2-a[1].lose+a[1].pnl*5)).slice(0,S.copyMax).map(([w])=>w);
 }
 function copyTick(){ // Abos für die beobachteten Wallets pflegen
@@ -695,8 +695,10 @@ function copyOnLog(pr){
 async function copyHandle(w,sig){
   const r=await txWalletDeltas(sig);if(!r)return;
   for(const o of r.out){if(o.owner!==w)continue;
-    if(o.d>0)await copyBuy(w,o.mint);
-    else{const p=ST.pos.find(x=>x.addr===o.mint);if(p&&ST.bot&&(o.post<=0||(-o.d)/(o.post-o.d)>=.5)){COPY.n.sell++;sell(p,1,'Copy: Wallet '+w.slice(0,4)+'… verkauft ('+Math.round((-o.d)/(o.post-o.d)*100)+'% ihrer Menge)')}}}
+    if(o.d>0){if(!COPY.bt.has(w+o.mint))COPY.bt.set(w+o.mint,now());if(COPY.bt.size>3000)for(const[k,t]of COPY.bt)if(now()-t>3600000)COPY.bt.delete(k);await copyBuy(w,o.mint)}
+    else{const bt=COPY.bt.get(w+o.mint);if(bt){COPY.bt.delete(w+o.mint);const held=(now()-bt)/1000,e=COPY.w[w];
+        if(e){e.hold=(e.hold||[]).concat(Math.round(held)).slice(-10);if(held<S.copyMinHold){e.flip=(e.flip||0)+1;
+          if(e.flip>=2&&!e.off){e.off=true;e.offWhy='Schnell-Flipper';log('Copy: Wallet '+w.slice(0,4)+'… aussortiert: verkauft '+e.flip+'× innerhalb von '+S.copyMinHold+' s nach dem Kauf (zuletzt nach '+held.toFixed(1)+' s). Da kommen wir immer zu spät.','bad')}}copySave()}}const p=ST.pos.find(x=>x.addr===o.mint);if(p&&ST.bot&&(o.post<=0||(-o.d)/(o.post-o.d)>=.5)){COPY.n.sell++;sell(p,1,'Copy: Wallet '+w.slice(0,4)+'… verkauft ('+Math.round((-o.d)/(o.post-o.d)*100)+'% ihrer Menge)')}}}
 }
 async function copyBuy(w,mint){
   if(!ST.bot||ST.seen.has(mint)||ST.pending.has(mint)||ST.pos.some(p=>p.addr===mint))return;
@@ -720,7 +722,7 @@ async function copyBuy(w,mint){
   c.copyW=null;
 }
 function copyResult(w,pnl){const e=COPY.w[w]||(COPY.w[w]={win:0,lose:0,n:0,pnl:0,t:now()});e.n++;e.pnl+=pnl;
-  if(e.n>=4&&e.pnl<0&&!e.off){e.off=true;log('Copy: Wallet '+w.slice(0,4)+'… aussortiert (Bilanz '+e.pnl.toFixed(3)+' SOL nach '+e.n+' Kopien).','bad')}copySave()}
+  if(e.n>=3&&e.pnl<0&&!e.off){e.off=true;log('Copy: Wallet '+w.slice(0,4)+'… aussortiert (Bilanz '+e.pnl.toFixed(3)+' SOL nach '+e.n+' Kopien).','bad')}copySave()}
 async function rtSync(){
   if(ST.mode!=='live'||!S.realtime)return;
   if(!RT.ws||RT.ws.readyState>1){rtConnect();return}
