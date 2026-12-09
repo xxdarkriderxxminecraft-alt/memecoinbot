@@ -1,66 +1,32 @@
 #!/usr/bin/env bash
-# Wird nach Updates einmal ausgeführt, wenn sich diese Datei geändert hat: richtet Zusatzdienste ein.
-# v2: Statusbericht-Timer + zwei weitere Demo-Bots (B und C) mit eigener Strategie, eigenem Konto und eigenem Datenordner.
-set -euo pipefail
+# v3: Auf Wunsch des Besitzers wird der Bot vollständig vom Server entfernt.
+# Entfernt: alle Tiefsee-Dienste und Timer, Auto-Update, Statusbericht, Caddy-Seite, Firewall-Freigaben,
+# Deploy-Key, Benutzer "tiefsee", den Programmordner samt Daten (Demo-Konten, Passwort, Helius-Key).
+# Das GitHub-Repo bleibt erhalten. Läuft als eigener Dienst, damit sich das Update nicht selbst beendet.
+set -u
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
-cat > /etc/systemd/system/tiefsee-status.service <<UNIT
-[Unit]
-Description=Tiefsee Terminal Statusbericht nach GitHub
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/bash $DIR/deploy/status-push.sh
-UNIT
-cat > /etc/systemd/system/tiefsee-status.timer <<UNIT
-[Unit]
-Description=Tiefsee Terminal Statusbericht alle 10 Minuten
-[Timer]
-OnBootSec=3min
-OnUnitActiveSec=10min
-[Install]
-WantedBy=timers.target
-UNIT
-
-# Zusätzliche Bots: nur Demo-Geld, laufen nur lokal (127.0.0.1), Passwort wie Bot A
-mkdir -p "$DIR/data/cache"
-for B in b c; do
-  case $B in b) PORT=8081;; c) PORT=8082;; esac
-  D="$DIR/data/$B"; mkdir -p "$D"
-  if [ ! -f "$D/config.json" ]; then
-    node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));fs.writeFileSync(process.argv[2],JSON.stringify({password:c.password,port:+process.argv[3],host:"127.0.0.1"}))' "$DIR/data/config.json" "$D/config.json" "$PORT"
-  fi
-  # Helius-Key (vom Nutzer in Bot A eingetragen) für die Echtzeit-Kurse übernehmen; bleibt nur auf dem Server
-  node -e 'const fs=require("fs");let a={},b={};try{a=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch(e){};try{b=JSON.parse(fs.readFileSync(process.argv[2],"utf8"))}catch(e){};if(a.tiefsee_helius&&!b.tiefsee_helius){b.tiefsee_helius=a.tiefsee_helius;fs.writeFileSync(process.argv[2],JSON.stringify(b))}' "$DIR/data/store.json" "$D/store.json"
-  cat > /etc/systemd/system/tiefsee-$B.service <<UNIT
-[Unit]
-Description=Tiefsee Terminal Bot ${B^^} (Demo-Bot, kein echtes Geld)
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=tiefsee
-Group=tiefsee
-WorkingDirectory=$DIR
-Environment=TS_DATA=$D
-Environment=TS_PORT=$PORT
-Environment=TS_NAME=${B^^}
-Environment=TS_TUNING=tuning-$B.json
-ExecStart=/usr/bin/node $DIR/server/server.js
-Restart=always
-RestartSec=5
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-ReadWritePaths=$DIR/data
-MemoryMax=500M
-
-[Install]
-WantedBy=multi-user.target
-UNIT
-done
-chown -R tiefsee:tiefsee "$DIR/data"; chmod 700 "$DIR/data"
+[ -f "$DIR/engine.js" ] && [ -d "$DIR/deploy" ] || { echo "Unerwarteter Ordner $DIR, Abbruch."; exit 1; }
+cat > /root/tiefsee-cleanup.sh <<SCRIPT
+#!/usr/bin/env bash
+systemctl disable --now tiefsee-update.timer tiefsee-status.timer 2>/dev/null
+systemctl stop tiefsee-update.service tiefsee-status.service 2>/dev/null
+systemctl disable --now tiefsee tiefsee-b tiefsee-c 2>/dev/null
+rm -f /etc/systemd/system/tiefsee.service /etc/systemd/system/tiefsee-b.service /etc/systemd/system/tiefsee-c.service \
+      /etc/systemd/system/tiefsee-update.service /etc/systemd/system/tiefsee-update.timer \
+      /etc/systemd/system/tiefsee-status.service /etc/systemd/system/tiefsee-status.timer
 systemctl daemon-reload
-systemctl enable --now tiefsee-status.timer >/dev/null 2>&1
-systemctl enable tiefsee-b tiefsee-c >/dev/null 2>&1
-systemctl restart tiefsee-b tiefsee-c
-echo "Statusbericht-Timer und Bots B/C eingerichtet."
+systemctl disable --now caddy 2>/dev/null
+rm -f /etc/caddy/Caddyfile
+ufw delete allow 80/tcp >/dev/null 2>&1; ufw delete allow 443/tcp >/dev/null 2>&1; ufw delete allow 8080/tcp >/dev/null 2>&1
+rm -rf /var/lib/tiefsee-status
+rm -f /root/.ssh/tiefsee /root/.ssh/tiefsee.pub
+rm -rf "$DIR"
+userdel tiefsee 2>/dev/null
+echo "Tiefsee Terminal am \$(date -u +%FT%TZ) entfernt." > /root/tiefsee-entfernt.txt
+rm -f /root/tiefsee-cleanup.sh
+SCRIPT
+chmod 700 /root/tiefsee-cleanup.sh
+# 60 s später als eigener Dienst starten, wenn dieses Update sicher fertig ist
+systemd-run --unit=tiefsee-cleanup --on-active=60 /usr/bin/bash /root/tiefsee-cleanup.sh >/dev/null 2>&1 \
+  || nohup setsid bash -c 'sleep 60; bash /root/tiefsee-cleanup.sh' >/dev/null 2>&1 &
+echo "Entfernen in 60 s geplant."
