@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wallet-Bot (Demo)</title>
+<style>
+:root{--bg:#0e1416;--card:#162023;--line:#26353a;--tx:#e4ecec;--mut:#8fa3a6;--up:#4cc38a;--dn:#ef6f6c;--ac:#5fb3c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:26px 0 8px}
+header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:16px}.mut{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}
+.big{font-size:38px;font-weight:650;letter-spacing:-.02em}.row{display:flex;flex-wrap:wrap;gap:8px 28px;margin:8px 0 14px}.row b{display:block;font-size:17px}
+#learn{background:var(--card);border-radius:10px;padding:14px 16px;margin-bottom:18px}.bar{height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+svg{width:100%;height:170px;display:block}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500;font-size:13px}a{color:var(--ac)}
+</style><main><header><h1>Wallet-Bot</h1><span class="mut">Demo-Geld, keine echten Orders</span><span class="mut" id="feed"></span></header>
+<div id="learn" hidden></div><div class="big" id="eq"></div><div class="row" id="nums"></div><svg id="ch" viewBox="0 0 1000 170" preserveAspectRatio="none"></svg>
+<h2>Offene Positionen</h2><div class="scroll" id="pos"></div><h2>Letzte Trades</h2><div class="scroll" id="tr"></div><h2>Protokoll</h2><div id="log" class="mut"></div></main>
+<script>
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),N=(v,d=2)=>v==null?'–':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),S=(v,d=2)=>(v>0?'+':'')+N(v,d),C=v=>v>0?'up':v<0?'dn':'mut',H=t=>new Date(t*1e3).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const L=x=>x.addr?`<a target="_blank" rel="noopener" href="https://pump.fun/coin/${E(x.addr)}">${E(x.name)}</a>`:E(x.name);
+async function go(){try{const d=await(await fetch('/api')).json();
+$('feed').textContent=`${d.feed} · ${N(d.rate,0)} Trades/s · Verzögerung ${N(d.lag,1)} s`;
+$('learn').hidden=d.trading;if(!d.trading)$('learn').innerHTML=`<b>Lernphase:</b> Der Bot sammelt erst eigene Wallet-Daten und handelt noch nicht. ${N(d.hours,1)} von ${d.minHours} Stunden.<div class="bar"><i style="width:${Math.min(100,100*d.hours/d.minHours)}%"></i></div>`;
+const g=d.equity/d.start-1;$('eq').innerHTML=`${N(d.equity,3)} SOL <span class="${C(g)}" style="font-size:20px">${S(100*g,1)} %</span>`;
+$('nums').innerHTML=[['Trades',d.n],['Trefferquote',d.n?N(100*d.wins/d.n,0)+' %':'–'],['Ø pro Trade',d.avg==null?'–':S(100*d.avg,1)+' %'],['Letzte 24 Std.',S(d.dayPnl,3)+' SOL ('+d.dayN+')'],['Gebühren',N(d.fees,3)+' SOL'],['Bekannte Wallets',N(d.wallets,0)]].map(x=>`<span class="mut">${x[0]}<b style="color:var(--tx)">${x[1]}</b></span>`).join('');
+const c=d.curve;if(c.length>1){const v=c.map(x=>x[1]),a=Math.min(...v,d.start),b=Math.max(...v,d.start),y=z=>160-150*(z-a)/((b-a)||1);$('ch').innerHTML=`<line x1="0" x2="1000" y1="${y(d.start)}" y2="${y(d.start)}" stroke="#26353a" stroke-dasharray="4 6"/><polyline fill="none" stroke="#5fb3c8" stroke-width="2" vector-effect="non-scaling-stroke" points="${c.map((x,i)=>1000*i/(c.length-1)+','+y(x[1])).join(' ')}"/>`}
+$('pos').innerHTML=d.pos.length?'<table><tr><th>Coin<th>Einsatz<th>Kurs seit Kauf<th>Seit</tr>'+d.pos.map(p=>`<tr><td>${L(p)}<td>${N(p.sol)} SOL<td class="${C(p.ret)}">${S(100*p.ret,1)} %<td>${H(p.t)}</tr>`).join('')+'</table>':'<span class="mut">Keine offenen Positionen.</span>';
+$('tr').innerHTML=d.trades.length?'<table><tr><th>Zeit<th>Coin<th>Ergebnis<th>SOL<th>Grund</tr>'+d.trades.map(t=>`<tr><td>${H(t.t1)}<td>${L(t)}<td class="${C(t.ret)}">${S(100*t.ret,1)} %<td class="${C(t.pnl)}">${S(t.pnl,3)}<td>${E(t.why)}</tr>`).join('')+'</table>':'<span class="mut">Noch keine Trades.</span>';
+$('log').innerHTML=d.log.map(l=>H(l.t)+' '+E(l.m)).join('<br>')}catch(e){$('feed').textContent='Bot nicht erreichbar'}}
+go();setInterval(go,3000);
+</script></html>
