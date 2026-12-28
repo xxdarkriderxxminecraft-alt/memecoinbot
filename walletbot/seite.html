@@ -9,7 +9,7 @@ header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:1
 svg{width:100%;height:170px;display:block}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500;font-size:13px}a{color:var(--ac)}
 </style><main><header><h1>Wallet-Bot</h1><span class="mut">Demo-Geld, keine echten Orders</span><span class="mut" id="feed"></span></header>
 <div id="learn" hidden></div><div class="big" id="eq"></div><div class="row" id="nums"></div><svg id="ch" viewBox="0 0 1000 170" preserveAspectRatio="none"></svg>
-<h2>Offene Positionen</h2><div class="scroll" id="pos"></div><h2>Letzte Trades</h2><div class="scroll" id="tr"></div><h2>Protokoll</h2><div id="log" class="mut"></div></main>
+<h2>Offene Positionen</h2><div class="scroll" id="pos"></div><h2>Letzte Trades</h2><div class="scroll" id="tr"></div><h2>Datenquellen</h2><div id="src" class="mut"></div><h2>Protokoll</h2><div id="log" class="mut"></div></main>
 <script>
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),N=(v,d=2)=>v==null?'–':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),S=(v,d=2)=>(v>0?'+':'')+N(v,d),C=v=>v>0?'up':v<0?'dn':'mut',H=t=>new Date(t*1e3).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const L=x=>x.addr?`<a target="_blank" rel="noopener" href="https://pump.fun/coin/${E(x.addr)}">${E(x.name)}</a>`:E(x.name);
@@ -21,6 +21,7 @@ $('nums').innerHTML=[['Trades',d.n],['Trefferquote',d.n?N(100*d.wins/d.n,0)+' %'
 const c=d.curve;if(c.length>1){const v=c.map(x=>x[1]),a=Math.min(...v,d.start),b=Math.max(...v,d.start),y=z=>160-150*(z-a)/((b-a)||1);$('ch').innerHTML=`<line x1="0" x2="1000" y1="${y(d.start)}" y2="${y(d.start)}" stroke="#26353a" stroke-dasharray="4 6"/><polyline fill="none" stroke="#5fb3c8" stroke-width="2" vector-effect="non-scaling-stroke" points="${c.map((x,i)=>1000*i/(c.length-1)+','+y(x[1])).join(' ')}"/>`}
 $('pos').innerHTML=d.pos.length?'<table><tr><th>Coin<th>Einsatz<th>Kurs seit Kauf<th>Seit</tr>'+d.pos.map(p=>`<tr><td>${L(p)}<td>${N(p.sol)} SOL<td class="${C(p.ret)}">${S(100*p.ret,1)} %<td>${H(p.t)}</tr>`).join('')+'</table>':'<span class="mut">Keine offenen Positionen.</span>';
 $('tr').innerHTML=d.trades.length?'<table><tr><th>Zeit<th>Coin<th>Ergebnis<th>SOL<th>Grund</tr>'+d.trades.map(t=>`<tr><td>${H(t.t1)}<td>${L(t)}<td class="${C(t.ret)}">${S(100*t.ret,1)} %<td class="${C(t.pnl)}">${S(t.pnl,3)}<td>${E(t.why)}</tr>`).join('')+'</table>':'<span class="mut">Noch keine Trades.</span>';
+$('src').innerHTML=d.sources.map(q=>`<span class="${q.state==='verbunden'?'up':'dn'}">●</span> ${E(q.host)}: ${E(q.state)}`).join('<br>');
 $('log').innerHTML=d.log.map(l=>H(l.t)+' '+E(l.m)).join('<br>')}catch(e){$('feed').textContent='Bot nicht erreichbar'}}
 go();setInterval(go,3000);
 </script></html>

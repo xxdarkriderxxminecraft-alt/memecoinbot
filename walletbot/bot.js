@@ -9,7 +9,7 @@ const DATA = process.env.WB_DATA || path.join(__dirname, 'data'); fs.mkdirSync(D
 const load = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); } catch (e) { return d; } };
 const save = (f, v) => { const p = path.join(DATA, f); fs.writeFileSync(p + '.tmp', JSON.stringify(v)); fs.renameSync(p + '.tmp', p); };
 const conf = load('config.json', {}), PORT = +(process.env.WB_PORT || conf.port || 8790);
-const URLS = conf.rpc || ['wss://solana-rpc.publicnode.com', 'wss://api.mainnet-beta.solana.com'];
+const URLS = conf.rpc || require('./quellen.js');
 const MIN_HOURS = conf.minHours || 60, FULL_HOURS = 110; // Lernzeit laut Backtest: ab ~5 Tagen volle Güte
 const nowS = () => Math.floor(Date.now() / 1000);
 
@@ -28,6 +28,7 @@ function ready() { bot.trading = hist.hours >= MIN_HOURS; bot.cfg.threshold = (c
 ready();
 
 const rec = new Recorder(DATA); let period = Math.floor(nowS() / PERIOD), minutes = new Set(load('minuten.json', { p: period, m: [] }).p === period ? load('minuten.json', { m: [] }).m : []);
+const secs = { last: 0, min: 0, n: 0 };
 const last = new Map(); // letzter Pool-Stand je Coin, zur Kontrolle auf fehlende Trades
 const st = { gaps: 0, broken: 0, made: 0, chk: 0, ok: 0, events: 0, trades: 0, rate: 0, lastSlotT: 0, lag: null };
 const feed = new Feed(URLS, {
@@ -40,7 +41,8 @@ const feed = new Feed(URLS, {
     e.slot = slot; st.trades++;
     const v = last.get(e.mint); if (v !== undefined) { st.chk++; const d = e.vs - v; if ((d > 0) === e.b && Math.abs(Math.abs(d) - e.s) < 1e-3 + e.s * 0.02) st.ok++; else { const tk = bot.tokens.get(e.mint); if (tk && !tk.traded) { tk.traded = true; st.broken++; } } } // Trade verpasst: Coin nicht mehr kaufen
     last.set(e.mint, e.vs); if (last.size > 20000) last.clear();
-    st.lag = Date.now() / 1000 - e.t; minutes.add(Math.floor(Date.now() / 60000));
+    st.lag = Date.now() / 1000 - e.t; const sec = Math.floor(Date.now() / 1000); if (sec !== secs.last) { const mi = Math.floor(sec / 60); if (mi !== secs.min) { secs.min = mi; secs.n = 0; } secs.last = sec; if (++secs.n >= 40) minutes.add(mi); } // nur Minuten mit mindestens 40 s Daten zählen als Lernzeit
+   
     rec.add(e); if (bot.has(e.mint)) { delete e.mintB; bot.trade(e); }
   },
 });
@@ -70,7 +72,7 @@ setInterval(() => {
 
 function status() {
   const a = bot.acct, r = a.trades.map(t => t.ret), day = nowS() - 86400, D = a.trades.filter(t => t.t1 > day);
-  return { demo: true, feed: feed.live() + ' von ' + feed.lines.length + ' Quellen verbunden', complete: st.chk ? st.ok / st.chk : null, gaps: st.gaps, coins: st.made, broken: st.broken, mb: feed.bytes / 1e6, rate: st.rate, lag: st.lag, hours: hist.hours + minutes.size / 60, histHours: hist.hours, minHours: MIN_HOURS, trading: bot.trading, wallets: bot.history.idx.size, tokens: bot.tokens.size, decisions: bot.stats.decisions, signals: bot.stats.signals,
+  return { demo: true, sources: feed.lines.map(l => ({ host: l.host, state: l.state })), feed: feed.live() + ' von ' + feed.lines.length + ' Quellen verbunden', complete: st.chk ? st.ok / st.chk : null, gaps: st.gaps, coins: st.made, broken: st.broken, mb: feed.bytes / 1e6, rate: st.rate, lag: st.lag, hours: hist.hours + minutes.size / 60, histHours: hist.hours, minHours: MIN_HOURS, trading: bot.trading, wallets: bot.history.idx.size, tokens: bot.tokens.size, decisions: bot.stats.decisions, signals: bot.stats.signals,
     start: bot.cfg.startSol, equity: bot.equity(), n: a.n, wins: a.wins, fails: a.fails, fees: a.fees, avg: r.length ? r.reduce((x, y) => x + y, 0) / r.length : null, dayN: D.length, dayPnl: D.reduce((x, y) => x + y.pnl, 0),
     pos: a.pos.map(p => ({ name: p.name, addr: addr.get(p.mint) || p.addr, sol: p.sol, ret: p.last / p.p0 - 1, t: p.t })), trades: a.trades.slice(-60).reverse().map(t => ({ ...t, addr: addr.get(t.mint) })), log: log.slice(0, 40), curve: curve.filter((_, i) => i % Math.ceil(curve.length / 400 || 1) === 0) };
 }
