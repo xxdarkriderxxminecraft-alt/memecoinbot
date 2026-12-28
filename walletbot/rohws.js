@@ -5,14 +5,14 @@ function frame(op, data) { // Nachrichten vom Client müssen maskiert sein
   const n = data.length, m = crypto.randomBytes(4), h = n < 126 ? Buffer.from([0x80 | op, 0x80 | n]) : Buffer.from([0x80 | op, 0xfe, n >> 8, n & 255]);
   const d = Buffer.from(data); for (let i = 0; i < n; i++) d[i] ^= m[i & 3]; return Buffer.concat([h, m, d]);
 }
-function connect(host, family, { onOpen, onMessage, onEnd }) {
+function connect(host, family, { onOpen, onMessage, onEnd, ip, onHead = () => {} }) {
   let s, open = false, buf = Buffer.alloc(0), parts = [], ended = false; const end = w => { if (!ended) { ended = true; onEnd(w); } if (s) s.destroy(); };
   const go = socket => {
-    s = tls.connect({ host, port: 443, servername: host, family, socket, ALPNProtocols: ['http/1.1'] }, () => s.write(`GET / HTTP/1.1\r\nHost: ${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n\r\n`));
+    s = tls.connect({ host: ip || host, port: 443, servername: host, family, socket, ALPNProtocols: ['http/1.1'] }, () => s.write(`GET / HTTP/1.1\r\nHost: ${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n\r\n`));
     s.on('error', e => end(e.code || e.message)); s.on('close', () => end('getrennt'));
     s.on('data', c => {
       buf = Buffer.concat([buf, c]);
-      if (!open) { const i = buf.indexOf('\r\n\r\n'); if (i < 0) return; const st = buf.toString('latin1', 0, 12).split(' ')[1]; if (st !== '101') return end('HTTP ' + st); open = true; buf = buf.subarray(i + 4); onOpen(t => s.write(frame(1, Buffer.from(t)))); }
+      if (!open) { const i = buf.indexOf('\r\n\r\n'); if (i < 0) return; onHead(buf.toString('latin1', 0, i)); const st = buf.toString('latin1', 0, 12).split(' ')[1]; if (st !== '101') return end('HTTP ' + st); open = true; buf = buf.subarray(i + 4); onOpen(t => s.write(frame(1, Buffer.from(t)))); }
       for (;;) {
         if (buf.length < 2) return; let n = buf[1] & 127, o = 2; if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); o = 4; } else if (n === 127) { if (buf.length < 10) return; n = Number(buf.readBigUInt64BE(2)); o = 10; }
         if (buf.length < o + n) return; const op = buf[0] & 15, fin = buf[0] & 128, d = buf.subarray(o, o + n); buf = buf.subarray(o + n);

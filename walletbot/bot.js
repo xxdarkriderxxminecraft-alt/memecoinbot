@@ -28,11 +28,12 @@ function ready() { bot.trading = hist.hours >= MIN_HOURS; bot.cfg.threshold = (c
 ready();
 
 const rec = new Recorder(DATA); let period = Math.floor(nowS() / PERIOD), minutes = new Set(load('minuten.json', { p: period, m: [] }).p === period ? load('minuten.json', { m: [] }).m : []);
+const feedLog = [];
 const secs = { last: 0, min: 0, n: 0 };
 const last = new Map(); // letzter Pool-Stand je Coin, zur Kontrolle auf fehlende Trades
 const st = { gaps: 0, broken: 0, made: 0, chk: 0, ok: 0, events: 0, trades: 0, rate: 0, lastSlotT: 0, lag: null };
 const feed = new Feed(URLS, {
-  onStatus: (m, host) => { console.log(new Date().toISOString().slice(0, 19), host, m); },
+  onStatus: (m, host) => { const z = `${new Date().toISOString().slice(0, 19)} ${host} ${m}`; feedLog.unshift(z); feedLog.length = Math.min(feedLog.length, 150); console.log(z); },
   onGap: () => { st.gaps++; },
   onEvent: (e, slot) => {
     st.events++;
@@ -77,7 +78,14 @@ function status() {
     pos: a.pos.map(p => ({ name: p.name, addr: addr.get(p.mint) || p.addr, sol: p.sol, ret: p.last / p.p0 - 1, t: p.t })), trades: a.trades.slice(-60).reverse().map(t => ({ ...t, addr: addr.get(t.mint) })), log: log.slice(0, 40), curve: curve.filter((_, i) => i % Math.ceil(curve.length / 400 || 1) === 0) };
 }
 const PAGE = fs.readFileSync(path.join(__dirname, 'seite.html'));
+let diag = null; // Verbindungstest: höchstens einer gleichzeitig, Ergebnis per erneutem Aufruf abholen
+function diagnose() {
+  if (diag && (diag.running || Date.now() - diag.t < 60000)) return diag; const d = diag = { t: Date.now(), running: true, out: '' };
+  const c = require('child_process').spawn(process.execPath, [path.join(__dirname, 'diagnose.js')], { timeout: 150000 }); const add = b => { if (d.out.length < 50000) d.out += b; }; c.stdout.on('data', add); c.stderr.on('data', add);
+  c.on('error', e => { d.out += e.message; d.running = false; }); c.on('close', () => { d.running = false; d.t = Date.now(); }); return d;
+}
 http.createServer((q, s) => { // nur lokal erreichbar
+  if (q.url === '/api/diagnose') { const d = diagnose(); s.setHeader('content-type', 'text/plain; charset=utf-8'); return s.end((d.running ? 'läuft …\n' : 'FERTIG\n') + d.out + feedLog.join('\n') + '\n'); }
   if (q.url === '/api') { s.setHeader('content-type', 'application/json'); return s.end(JSON.stringify(status())); }
   if (q.url === '/') { s.setHeader('content-type', 'text/html; charset=utf-8'); return s.end(PAGE); } s.statusCode = 404; s.end();
 }).listen(PORT, '127.0.0.1', () => say('Oberfläche: http://localhost:' + PORT));

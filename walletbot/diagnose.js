@@ -1,20 +1,26 @@
 #!/usr/bin/env node
-// Prüft in rund 45 Sekunden, warum Quellen keine Daten liefern: je Adresse IPv4/IPv6, einfache und pump.fun-Abos. Nur lesend.
+// Prüft in rund 65 Sekunden, welche kostenlosen Quellen von diesem Rechner aus pump.fun-Trades liefern. Nur lesend.
 'use strict';
-const { connect } = require('./rohws.js'), { PROGRAM } = require('./feed.js'), os = require('os');
-const logs = c => ({ method: 'logsSubscribe', params: [{ mentions: [PROGRAM] }, { commitment: c }] });
-const ABOS = { Slots: { method: 'slotSubscribe', params: [] }, 'pump processed': logs('processed'), 'pump confirmed': logs('confirmed') };
-const run = (host, family, abo, lib) => new Promise(done => {
-  const t0 = Date.now(), r = { n: 0, b: 0 }; let c; const fin = w => { clearTimeout(t); if (w) r.w = w; try { c && c.close(); } catch (e) {} done(r); };
-  const t = setTimeout(fin, 12000), sub = JSON.stringify({ jsonrpc: '2.0', id: 1, ...ABOS[abo] });
-  const msg = m => { r.b += m.length; const j = JSON.parse(m); if (j.error) return fin(j.error.message); if (j.id === 1) { r.ack = Date.now() - t0; return; } if (!r.n++) r.first = Date.now() - t0; };
-  if (lib) { c = new WebSocket('wss://' + host); c.onopen = () => { r.open = Date.now() - t0; c.send(sub); }; c.onmessage = m => msg(m.data); c.onclose = e => fin('Ende ' + e.code); }
-  else c = connect(host, family, { onOpen: send => { r.open = Date.now() - t0; send(sub); }, onMessage: msg, onEnd: fin });
+const { connect } = require('./rohws.js'), { PROGRAM } = require('./feed.js'), dns = require('dns').promises;
+const EVENT = 'Ce6TQqeHC9p8KetsN6JsjHK7UTZk7nasjjnr7XxXp9F1'; // Konto, das jeder erfolgreiche pump.fun-Trade mit erwähnt
+const logs = (a, c = 'processed') => ({ method: 'logsSubscribe', params: [{ mentions: [a] }, { commitment: c }] });
+const PN = 'solana-rpc.publicnode.com', M = 'api.mainnet.solana.com', MB = 'api.mainnet-beta.solana.com';
+const run = (name, host, abo, sec, ip) => new Promise(done => {
+  const t0 = Date.now(), r = { n: 0, b: 0, tr: 0, s: new Set() }; let c; const fin = w => { clearTimeout(t); if (c) c.close(); const node = (/x-rpc-node: *(\S+)/i.exec(r.h) || /x-pn-region: *(\S+)/i.exec(r.h) || [])[1] || '-';
+    console.log(`${name.padEnd(34)} | Knoten ${node} | offen ${r.open ?? '-'} erste ${r.first ?? '-'} ms | Daten in ${r.s.size}/${sec} s | ${r.n} Meldungen, ${r.tr} Trades, ${(r.b / 1e6).toFixed(1)} MB${w ? ' | ' + String(w).slice(0, 90) : ''}`); done(); };
+  const t = setTimeout(fin, sec * 1000);
+  c = connect(host, 0, { ip, onHead: h => { r.h = h; }, onOpen: send => { r.open = Date.now() - t0; send(JSON.stringify({ jsonrpc: '2.0', id: 1, ...abo })); }, onEnd: fin, onMessage: m => {
+    r.b += m.length; const j = JSON.parse(m); if (j.error) return fin(j.error.message); if (j.id === 1) return; if (!r.n++) r.first = Date.now() - t0; r.s.add(Math.floor(Date.now() / 1000)); r.tr += m.split('"Program data: vdt/').length - 1; } });
 });
-const show = (h, f, a, r) => console.log(`${h.slice(0, 27).padEnd(27)} ${f.padEnd(4)} ${a.padEnd(15)} offen ${r.open ?? '-'} | bestätigt ${r.ack ?? '-'} | erste ${r.first ?? '-'} ms | ${r.n} Meldungen, ${(r.b / 1e6).toFixed(1)} MB ${r.w ? '| ' + String(r.w).slice(0, 70) : ''}`);
+async function ips(host, net) { try { const r = await fetch(`https://dns.google/resolve?name=${host}&type=A&edns_client_subnet=${net}`, { signal: AbortSignal.timeout(5000) }); return ((await r.json()).Answer || []).filter(a => a.type === 1).map(a => a.data); } catch (e) { return []; } }
 (async () => {
-  console.log('Node', process.version, '|', os.release());
-  const hosts = ['solana-rpc.publicnode.com', 'api.mainnet.solana.com', 'api.mainnet-beta.solana.com'];
-  for (const abo of Object.keys(ABOS)) { const jobs = []; for (const h of hosts) for (const f of [4, 6]) jobs.push(run(h, f, abo).then(r => show(h, 'IPv' + f, abo, r))); await Promise.all(jobs); }
-  await Promise.all(hosts.map(h => run(h, 0, 'pump processed', true).then(r => show(h, 'Node', 'pump processed', r)))); process.exit(0);
+  console.log('Node', process.version, new Date().toISOString());
+  const eu = await dns.resolve4(MB).catch(() => []), us = await ips(MB, '8.8.8.0/24'), as = await ips(MB, '203.104.0.0/16'); console.log('Adressen hier', eu.join(' '), '| USA', us.join(' '), '| Asien', as.join(' '));
+  const long = Promise.all([run('PublicNode, 60 s', PN, logs(PROGRAM), 60), run('PublicNode Ereigniskonto, 60 s', PN, logs(EVENT), 60)]);
+  const step = async l => { await Promise.all(l); };
+  await step([run('Solana, Ereigniskonto', M, logs(EVENT), 14), run('Solana, finalized', MB, logs(PROGRAM, 'finalized'), 14), run('Solana, anderes Programm', M, logs('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA'), 14)]);
+  const far = [...new Set([...us, ...as])].filter(x => !eu.includes(x)).slice(0, 4);
+  await step(far.map(ip => run('Solana über ' + ip, MB, logs(PROGRAM), 14, ip)));
+  await step([run('Solana, blockSubscribe', M, { method: 'blockSubscribe', params: [{ mentionsAccountOrProgram: PROGRAM }, { commitment: 'confirmed', encoding: 'base64', transactionDetails: 'full', maxSupportedTransactionVersion: 0, showRewards: false }] }, 8), run('Solana, normal', M, logs(PROGRAM), 14)]);
+  await long; process.exit(0);
 })();
