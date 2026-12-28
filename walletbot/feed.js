@@ -1,5 +1,6 @@
 // Live-Daten: alle Trades von pump.fun direkt aus den Solana-Logs (kostenlos, nur lesend)
 'use strict';
+const { connect } = require('./rohws.js');
 const PROGRAM = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
 const TRADE = Buffer.from('bddb7fd34ee661ee', 'hex'), CREATE = Buffer.from('1b72a94ddeeb6376', 'hex');
 const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -33,30 +34,37 @@ function parse(line) { // "Program data: ..." -> Ereignis oder null
 // Eine Adresse führt, die andere läuft als Reserve mit und merkt sich die letzten 15 s.
 // Bricht die führende ab, übernimmt die Reserve und liefert zuerst nach, was gefehlt hat. So bleibt die Reihenfolge sauber.
 class Feed {
-  constructor(urls, { onEvent, onStatus, onGap }) { this.lines = urls.map((url, i) => { const h = new URL(url).host, n = urls.slice(0, i).filter(u => u === url).length; return { url, host: n ? `${h} (${n + 1})` : h, wait: 1000, last: 0, up: false, buf: [], state: 'verbindet' }; }); this.main = null; this.onEvent = onEvent; this.onStatus = onStatus; this.onGap = onGap; this.seen = new Set(); this.old = new Set(); this.bytes = 0; this.lastAny = 0; this.stopped = false; this.drops = 0; this.switches = 0; }
-  start() { for (const l of this.lines) this.open(l); }
+  constructor(sources, { onEvent, onStatus, onGap }) {
+    this.lines = sources.map(q => { if (typeof q === 'string') { const u = new URL(q); q = { name: u.host, host: u.host, path: u.pathname + u.search }; } return { q, host: q.name, ip: q.ip, wait: 1000, last: 0, up: false, buf: [], state: 'wartet' }; });
+    this.main = null; this.onEvent = onEvent; this.onStatus = onStatus; this.onGap = onGap; this.seen = new Set(); this.old = new Set(); this.bytes = 0; this.lastAny = 0; this.stopped = false; this.drops = 0; this.switches = 0;
+  }
+  start() { this.lines.forEach((l, i) => setTimeout(() => this.open(l), i * 6000)); } // versetzt, damit nicht alle Leitungen gleichzeitig abreißen
   live() { return this.lines.filter(l => l.up).length; }
-  open(l) {
-    l.open = false; let ws; try { ws = new WebSocket(l.url); } catch (e) { return this.again(l, 'Adresse ungültig'); }
-    l.ws = ws; l.last = Date.now(); const mine = () => l.ws === ws;
-    ws.onopen = () => { if (!mine()) return ws.close(); l.open = true; l.last = Date.now(); ws.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'logsSubscribe', params: [{ mentions: [PROGRAM] }, { commitment: 'processed' }] })); };
-    ws.onmessage = m => {
-      if (!mine()) return; const now = Date.now(); l.last = now; this.bytes += m.data.length; let j; try { j = JSON.parse(m.data); } catch (e) { return; }
-      if (j.error) { this.again(l, j.error.message); return ws.close(); }
-      if (j.result !== undefined) return;
-      const v = j.params && j.params.result; if (!v || !v.value) return;
-      if (!l.up) { l.up = true; l.state = 'verbunden'; l.wait = 1000; l.buf = []; l.since = now; this.onStatus('verbunden', l.host); if (!this.main) this.lead(l); }
-      if (v.value.err) return;
-      const ev = []; for (const x of v.value.logs) if (x.startsWith('Program data: ')) { const e = parse(x.slice(14)); if (e) ev.push(e); }
-      if (!ev.length) return; const it = { sig: v.value.signature, slot: v.context.slot, ev, now };
-      if (this.main === l) return this.emit(it);
-      l.buf.push(it); if (l.buf.length > 200 && now - l.buf[0].now > 15000) l.buf = l.buf.filter(b => now - b.now < 15000);
-      if (this.main && now - this.main.last > 1200) this.lead(l); // führende Leitung stockt
-    };
-    ws.onclose = e => { if (mine()) this.again(l, (l.open ? 'getrennt ' : 'abgelehnt ') + e.code + (why ? ' ' + why : '')); };
-    let why = ''; ws.onerror = e => { const x = (e.error && e.error.cause) || e.error; why = String((x && (x.code || x.message)) || e.message || '').slice(0, 80); };
+  async locate(l) { // Adresse des Knotens in der gewünschten Region, höchstens stündlich neu abfragen
+    if (!l.q.netz || Date.now() - (l.asked || 0) < 3600000) return; l.asked = Date.now();
+    try { const r = await fetch(`https://dns.google/resolve?name=${l.q.host}&type=A&edns_client_subnet=${l.q.netz}`, { signal: AbortSignal.timeout(4000) }); const a = ((await r.json()).Answer || []).find(x => x.type === 1); if (a) l.ip = a.data; } catch (e) {}
+  }
+  async open(l) {
+    if (this.stopped) return;
+    const run = l.run = {}, mine = () => l.run === run; l.open = false; l.state = 'verbindet'; await this.locate(l); if (!mine() || this.stopped) return;
+    l.last = Date.now();
+    l.ws = connect(l.q.host, 0, { ip: l.ip, path: l.q.path, onEnd: w => { if (mine()) this.again(l, w); },
+      onOpen: send => { l.open = true; l.last = Date.now(); send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'logsSubscribe', params: [{ mentions: [PROGRAM] }, { commitment: 'processed' }] })); },
+      onMessage: text => {
+        if (!mine()) return; const now = Date.now(); this.bytes += text.length; let j; try { j = JSON.parse(text); } catch (e) { return; }
+        if (j.error) return this.again(l, j.error.message);
+        if (j.result !== undefined) return;
+        const v = j.params && j.params.result; if (!v || !v.value) return; l.last = now;
+        if (!l.up) { l.up = true; l.state = 'verbunden'; l.wait = 1000; l.buf = []; l.since = now; this.onStatus('verbunden', l.host); if (!this.main) this.lead(l); }
+        if (v.value.err) return;
+        const ev = []; for (const x of v.value.logs) if (x.startsWith('Program data: ')) { const e = parse(x.slice(14)); if (e) ev.push(e); }
+        if (!ev.length) return; const it = { sig: v.value.signature, slot: v.context.slot, ev, now };
+        if (this.main === l) return this.emit(it);
+        l.buf.push(it); if (l.buf.length > 200 && now - l.buf[0].now > 15000) l.buf = l.buf.filter(b => now - b.now < 15000);
+        if (this.main && now - this.main.last > 1200) this.lead(l); // führende Leitung stockt
+      } });
     clearInterval(l.dog); l.dog = setInterval(() => { // es kommen dutzende Meldungen pro Sekunde, 3 s Stille heißt: Leitung hängt
-      if (Date.now() - l.last > (l.up ? 3000 : l.open ? 15000 : 10000)) { this.again(l, l.up ? 'verstummt' : l.open ? 'angemeldet, aber keine Daten' : 'keine Antwort'); try { ws.close(); } catch (e) {} }
+      if (Date.now() - l.last > (l.up ? 3000 : l.open ? 15000 : 10000)) this.again(l, l.up ? 'verstummt' : l.open ? 'angemeldet, aber keine Daten' : 'keine Antwort');
     }, 1000);
   }
   emit(it) {
@@ -66,7 +74,7 @@ class Feed {
   lead(l) { // l übernimmt; Lücke nur, wenn die Reserve erst nach dem letzten verarbeiteten Trade verbunden war
     this.main = l; this.switches++; if (l.since > this.lastAny - 1500) this.onGap(); const b = l.buf; l.buf = []; for (const it of b) this.emit(it);
   }
-  again(l, why) { clearInterval(l.dog); l.ws = null; if (l.up) this.drops++; l.up = false; l.buf = []; if (this.main === l) { this.main = null; const r = this.lines.filter(x => x.up).sort((x, y) => x.since - y.since)[0]; if (r) this.lead(r); } if (this.stopped) return; l.state = why; this.onStatus(why + ', neuer Versuch', l.host); setTimeout(() => this.open(l), l.wait); l.wait = Math.min(l.wait * 2, l.open ? 8000 : 60000); }
-  stop() { this.stopped = true; for (const l of this.lines) { clearInterval(l.dog); if (l.ws) l.ws.close(); } }
+  again(l, why) { clearInterval(l.dog); l.run = null; if (l.ws) l.ws.close(); l.ws = null; if (l.up) this.drops++; l.up = false; l.buf = []; if (this.main === l) { this.main = null; const r = this.lines.filter(x => x.up).sort((x, y) => x.since - y.since)[0]; if (r) this.lead(r); } if (this.stopped) return; l.state = why; this.onStatus(why + ', neuer Versuch', l.host); setTimeout(() => this.open(l), l.wait); l.wait = Math.min(l.wait * 2, 30000); }
+  stop() { this.stopped = true; for (const l of this.lines) { clearInterval(l.dog); l.run = null; if (l.ws) l.ws.close(); } }
 }
 module.exports = { Feed, parse, b58, PROGRAM };
