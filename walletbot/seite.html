@@ -14,7 +14,7 @@ svg{width:100%;height:170px;display:block}.scroll{overflow-x:auto}table{width:10
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),N=(v,d=2)=>v==null?'–':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),S=(v,d=2)=>(v>0?'+':'')+N(v,d),C=v=>v>0?'up':v<0?'dn':'mut',H=t=>new Date(t*1e3).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 const L=x=>x.addr?`<a target="_blank" rel="noopener" href="https://pump.fun/coin/${E(x.addr)}">${E(x.name)}</a>`:E(x.name);
 async function go(){try{const d=await(await fetch('/api')).json();
-$('feed').textContent=`${d.feed} · ${N(d.rate,0)} Trades/s · Verzögerung ${N(d.lag,1)} s`;
+$('feed').textContent=`${d.feed} · ${N(d.rate,0)} Trades/s · Verzögerung ${N(d.lag,1)} s · ${N(d.complete==null?null:100*d.complete,1)} % der Trades lückenlos`;
 $('learn').hidden=d.trading;if(!d.trading)$('learn').innerHTML=`<b>Lernphase:</b> Der Bot sammelt erst eigene Wallet-Daten und handelt noch nicht. ${N(d.hours,1)} von ${d.minHours} Stunden.<div class="bar"><i style="width:${Math.min(100,100*d.hours/d.minHours)}%"></i></div>`;
 const g=d.equity/d.start-1;$('eq').innerHTML=`${N(d.equity,3)} SOL <span class="${C(g)}" style="font-size:20px">${S(100*g,1)} %</span>`;
 $('nums').innerHTML=[['Trades',d.n],['Trefferquote',d.n?N(100*d.wins/d.n,0)+' %':'–'],['Ø pro Trade',d.avg==null?'–':S(100*d.avg,1)+' %'],['Letzte 24 Std.',S(d.dayPnl,3)+' SOL ('+d.dayN+')'],['Gebühren',N(d.fees,3)+' SOL'],['Bekannte Wallets',N(d.wallets,0)]].map(x=>`<span class="mut">${x[0]}<b style="color:var(--tx)">${x[1]}</b></span>`).join('');

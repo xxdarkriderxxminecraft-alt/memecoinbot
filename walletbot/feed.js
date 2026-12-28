@@ -30,26 +30,41 @@ function parse(line) { // "Program data: ..." -> Ereignis oder null
   return null;
 }
 
+// Eine Adresse führt, die andere läuft als Reserve mit und merkt sich die letzten 15 s.
+// Bricht die führende ab, übernimmt die Reserve und liefert zuerst nach, was gefehlt hat. So bleibt die Reihenfolge sauber.
 class Feed {
-  constructor(urls, { onEvent, onStatus }) { this.urls = urls; this.i = 0; this.onEvent = onEvent; this.onStatus = onStatus; this.seen = new Set(); this.old = new Set(); this.bytes = 0; this.wait = 1000; this.last = 0; this.stopped = false; this.truncated = 0; }
-  start() {
-    const url = this.urls[this.i % this.urls.length]; let ws;
-    try { ws = new WebSocket(url); } catch (e) { return this.again('Adresse ungültig'); }
-    this.ws = ws; this.last = Date.now(); const host = new URL(url).host;
-    ws.onopen = () => { ws.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'logsSubscribe', params: [{ mentions: [PROGRAM] }, { commitment: 'processed' }] })); this.onStatus('verbunden', host); };
+  constructor(urls, { onEvent, onStatus, onGap }) { this.lines = urls.map(url => ({ url, host: new URL(url).host, wait: 1000, last: 0, up: false, buf: [] })); this.main = null; this.onEvent = onEvent; this.onStatus = onStatus; this.onGap = onGap; this.seen = new Set(); this.old = new Set(); this.bytes = 0; this.lastAny = 0; this.stopped = false; this.drops = 0; this.switches = 0; }
+  start() { for (const l of this.lines) this.open(l); }
+  live() { return this.lines.filter(l => l.up).length; }
+  open(l) {
+    let ws; try { ws = new WebSocket(l.url); } catch (e) { return this.again(l, 'Adresse ungültig'); }
+    l.ws = ws; l.last = Date.now(); const mine = () => l.ws === ws;
+    ws.onopen = () => ws.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'logsSubscribe', params: [{ mentions: [PROGRAM] }, { commitment: 'processed' }] }));
     ws.onmessage = m => {
-      this.last = Date.now(); this.bytes += m.data.length; let j; try { j = JSON.parse(m.data); } catch (e) { return; }
-      if (j.error) { this.onStatus('Fehler: ' + j.error.message, host); return ws.close(); }
+      if (!mine()) return; const now = Date.now(); l.last = now; this.bytes += m.data.length; let j; try { j = JSON.parse(m.data); } catch (e) { return; }
+      if (j.error) { this.again(l, j.error.message); return ws.close(); }
       if (j.result !== undefined) return;
-      const v = j.params && j.params.result; if (!v || v.value.err) return; this.wait = 1000;
-      const sig = v.value.signature; if (this.seen.has(sig) || this.old.has(sig)) return; this.seen.add(sig); if (this.seen.size > 50000) { this.old = this.seen; this.seen = new Set(); }
-      for (const l of v.value.logs) { if (l.startsWith('Program data: ')) { const e = parse(l.slice(14)); if (e) this.onEvent(e, v.context.slot); } else if (l === 'Log truncated') this.truncated++; }
+      const v = j.params && j.params.result; if (!v || !v.value) return;
+      if (!l.up) { l.up = true; l.wait = 1000; l.buf = []; l.since = now; this.onStatus('verbunden', l.host); if (!this.main) this.lead(l); }
+      if (v.value.err) return;
+      const ev = []; for (const x of v.value.logs) if (x.startsWith('Program data: ')) { const e = parse(x.slice(14)); if (e) ev.push(e); }
+      if (!ev.length) return; const it = { sig: v.value.signature, slot: v.context.slot, ev, now };
+      if (this.main === l) return this.emit(it);
+      l.buf.push(it); if (l.buf.length > 200 && now - l.buf[0].now > 15000) l.buf = l.buf.filter(b => now - b.now < 15000);
+      if (this.main && now - this.main.last > 1200) this.lead(l); // führende Leitung stockt
     };
-    ws.onclose = () => { if (this.ws === ws) this.again('getrennt'); };
+    ws.onclose = () => { if (mine()) this.again(l, 'getrennt'); };
     ws.onerror = () => {};
-    clearInterval(this.dog); this.dog = setInterval(() => { if (Date.now() - this.last > 20000) { this.onStatus('keine Daten seit 20 s', host); try { ws.close(); } catch (e) {} if (this.ws === ws) this.again('Zeitüberschreitung'); } }, 5000);
+    clearInterval(l.dog); l.dog = setInterval(() => { if (Date.now() - l.last > 8000) { this.again(l, 'keine Daten'); try { ws.close(); } catch (e) {} } }, 2000);
   }
-  again(why) { clearInterval(this.dog); this.ws = null; if (this.stopped) return; this.i++; this.onStatus(why + ', neuer Versuch', ''); setTimeout(() => this.start(), this.wait); this.wait = Math.min(this.wait * 2, 30000); }
-  stop() { this.stopped = true; clearInterval(this.dog); if (this.ws) this.ws.close(); }
+  emit(it) {
+    const { sig } = it; if (this.seen.has(sig) || this.old.has(sig)) return; this.seen.add(sig); if (this.seen.size > 50000) { this.old = this.seen; this.seen = new Set(); }
+    this.lastAny = it.now; for (const e of it.ev) this.onEvent(e, it.slot);
+  }
+  lead(l) { // l übernimmt; Lücke nur, wenn die Reserve erst nach dem letzten verarbeiteten Trade verbunden war
+    this.main = l; this.switches++; if (l.since > this.lastAny - 1500) this.onGap(); const b = l.buf; l.buf = []; for (const it of b) this.emit(it);
+  }
+  again(l, why) { clearInterval(l.dog); l.ws = null; if (l.up) this.drops++; l.up = false; l.buf = []; if (this.main === l) { this.main = null; const r = this.lines.find(x => x.up); if (r) this.lead(r); } if (this.stopped) return; this.onStatus(why + ', neuer Versuch', l.host); setTimeout(() => this.open(l), l.wait); l.wait = Math.min(l.wait * 2, 30000); }
+  stop() { this.stopped = true; for (const l of this.lines) { clearInterval(l.dog); if (l.ws) l.ws.close(); } }
 }
 module.exports = { Feed, parse, b58, PROGRAM };

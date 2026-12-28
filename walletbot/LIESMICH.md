@@ -18,8 +18,14 @@ Ausgewertet wird immer um 01:00 und 13:00 Uhr (Winterzeit). Auf einem Server: `n
 
 ## Backtest
 Daten: Slinky21/Pumpfun_v2_dataset (CC BY 4.0). Training 16.08.–25.09.2026, Test 27.09.–08.10.2026.
-Erste Auswertung der Testdaten: rund 227 Trades/Tag, +5,3 % (±1,4) je Trade. Mit nur 2 Tagen Wallet-Daten: +1,5 %. Mit dem schlechtesten Kaufpreis der ersten 4 Sekunden: rund −4 %.
-Das ausgelieferte `model.json` ist danach mit allen Daten bis 07.10.2026 neu trainiert. Es wurde noch nicht mit Live-Daten geprüft.
+Test: rund 233 Trades/Tag, +5,2 % (±1,4) je Trade, 10 von 12 Tagen im Plus. Aus 2 SOL wurden rechnerisch rund 29 SOL (fest 0,2 SOL je Trade, größter Rückgang 40 %).
+Frühere Härtetests (Vorversion): mit nur 2 Tagen Wallet-Daten +1,5 %, mit dem schlechtesten Kaufpreis der ersten 4 Sekunden rund −4 %.
+Das ausgelieferte `model.json` ist mit allen Daten bis 07.10.2026 neu trainiert.
+
+## Live-Daten
+Zwei kostenlose öffentliche Solana-Adressen, eine führt, die andere ist Reserve. Beide brechen öfter ab, der Bot wechselt dann.
+Verpasst er bei einem Coin einen Trade, kauft er ihn nicht mehr. Gemessener Verbrauch: rund 65 GB am Tag, deshalb besser auf einem Server als zu Hause.
+Eigene Adresse (z. B. Helius) in `data/config.json`: `{"rpc":["wss://..."]}`
 
 ## Einstellungen (optional)
 `data/config.json`, z. B. `{"bot":{"sizeSol":0.1,"startSol":2},"minHours":60}`

@@ -28,18 +28,19 @@ function ready() { bot.trading = hist.hours >= MIN_HOURS; bot.cfg.threshold = (c
 ready();
 
 const rec = new Recorder(DATA); let period = Math.floor(nowS() / PERIOD), minutes = new Set(load('minuten.json', { p: period, m: [] }).p === period ? load('minuten.json', { m: [] }).m : []);
-const st = { feed: 'startet', host: '', events: 0, trades: 0, rate: 0, lastSlotT: 0, lag: null };
+const last = new Map(); // letzter Pool-Stand je Coin, zur Kontrolle auf fehlende Trades
+const st = { gaps: 0, broken: 0, made: 0, chk: 0, ok: 0, events: 0, trades: 0, rate: 0, lastSlotT: 0, lag: null };
 const feed = new Feed(URLS, {
-  onStatus: (m, host) => {
-    st.feed = m; if (host) st.host = host; say('Datenquelle: ' + m + (host ? ' (' + host + ')' : ''));
-    // Nach einer Lücke fehlen Trades: bekannte Coins nicht mehr neu kaufen
-    if (m === 'verbunden') for (const tk of bot.tokens.values()) tk.traded = true;
-  },
+  onStatus: (m, host) => { console.log(new Date().toISOString().slice(0, 19), host, m); },
+  onGap: () => { st.gaps++; },
   onEvent: (e, slot) => {
     st.events++;
-    if (e.kind === 'create') { if (Math.abs(e.vs - 30) < 1e-6 && !e.mayhem) { bot.create(e.mint); const tk = bot.tokens.get(e.mint); tk.born = nowS(); tk.name = e.symbol.slice(0, 20); addr.set(e.mint, b58(e.mintB)); } return; }
-    if (!(e.vs > 0) || !(e.s > 0) || e.ix === 'buy_exact_quote_in') return;
-    e.slot = slot; st.trades++; st.lag = Date.now() / 1000 - e.t; minutes.add(Math.floor(Date.now() / 60000));
+    if (e.kind === 'create') { if (Math.abs(e.vs - 30) < 1e-6 && !e.mayhem) { bot.create(e.mint); const tk = bot.tokens.get(e.mint); last.set(e.mint, 30); st.made++; tk.born = nowS(); tk.name = e.symbol.slice(0, 20); addr.set(e.mint, b58(e.mintB)); } return; }
+    if (!(e.s > 0) || !(Math.abs(e.vs * e.vt / 3.219e10 - 1) < 0.01)) return; // nur normale Coins gegen SOL (Pool-Konstante 30 x 1.073 Mrd.)
+    e.slot = slot; st.trades++;
+    const v = last.get(e.mint); if (v !== undefined) { st.chk++; const d = e.vs - v; if ((d > 0) === e.b && Math.abs(Math.abs(d) - e.s) < 1e-3 + e.s * 0.02) st.ok++; else { const tk = bot.tokens.get(e.mint); if (tk && !tk.traded) { tk.traded = true; st.broken++; } } } // Trade verpasst: Coin nicht mehr kaufen
+    last.set(e.mint, e.vs); if (last.size > 20000) last.clear();
+    st.lag = Date.now() / 1000 - e.t; minutes.add(Math.floor(Date.now() / 60000));
     rec.add(e); if (bot.has(e.mint)) { delete e.mintB; bot.trade(e); }
   },
 });
@@ -69,7 +70,7 @@ setInterval(() => {
 
 function status() {
   const a = bot.acct, r = a.trades.map(t => t.ret), day = nowS() - 86400, D = a.trades.filter(t => t.t1 > day);
-  return { demo: true, feed: st.feed, host: st.host, rate: st.rate, lag: st.lag, hours: hist.hours + minutes.size / 60, histHours: hist.hours, minHours: MIN_HOURS, trading: bot.trading, wallets: bot.history.idx.size, tokens: bot.tokens.size, decisions: bot.stats.decisions, signals: bot.stats.signals,
+  return { demo: true, feed: feed.live() + ' von ' + feed.lines.length + ' Quellen verbunden', complete: st.chk ? st.ok / st.chk : null, gaps: st.gaps, coins: st.made, broken: st.broken, mb: feed.bytes / 1e6, rate: st.rate, lag: st.lag, hours: hist.hours + minutes.size / 60, histHours: hist.hours, minHours: MIN_HOURS, trading: bot.trading, wallets: bot.history.idx.size, tokens: bot.tokens.size, decisions: bot.stats.decisions, signals: bot.stats.signals,
     start: bot.cfg.startSol, equity: bot.equity(), n: a.n, wins: a.wins, fails: a.fails, fees: a.fees, avg: r.length ? r.reduce((x, y) => x + y, 0) / r.length : null, dayN: D.length, dayPnl: D.reduce((x, y) => x + y.pnl, 0),
     pos: a.pos.map(p => ({ name: p.name, addr: addr.get(p.mint) || p.addr, sol: p.sol, ret: p.last / p.p0 - 1, t: p.t })), trades: a.trades.slice(-60).reverse().map(t => ({ ...t, addr: addr.get(t.mint) })), log: log.slice(0, 40), curve: curve.filter((_, i) => i % Math.ceil(curve.length / 400 || 1) === 0) };
 }
