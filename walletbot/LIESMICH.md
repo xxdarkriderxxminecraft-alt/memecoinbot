@@ -11,7 +11,7 @@ Keine Wallet, keine Keys, keine echten Orders.
 Ausgewertet wird immer um 01:00 und 13:00 Uhr (Winterzeit). Auf einem Server: `node bot.js`, etwa 1 GB freier Arbeitsspeicher.
 
 ## Regeln
-- Kauf: Modell erwartet mehr als 4 % Gewinn nach Kosten (6 % in den ersten 5 Tagen), 0,2 SOL, höchstens 10 % des Kontos, höchstens 10 Positionen
+- Kauf: Modell erwartet mehr als 8 % Gewinn nach Kosten (schwächere Signale tragen Live-Kosten nicht), 0,2 SOL, höchstens 10 % des Kontos, höchstens 10 Positionen
 - Verkauf: +200 %, −50 %, kurz vor der Graduation oder nach 1 Stunde
 - Stopp für den Tag bei 35 % Tagesverlust
 - Simuliert: 1,25 % Gebühr je Richtung, eigener Preiseinfluss, 5 Slots (rund 2 s) Verzögerung, Abbruch bei über 20 % Slippage
@@ -29,3 +29,5 @@ Eigene Adresse (z. B. Helius) in `data/config.json`: `{"rpc":["wss://..."]}`
 
 ## Einstellungen (optional)
 `data/config.json`, z. B. `{"bot":{"sizeSol":0.1,"startSol":2},"minHours":60}`
+
+Die Demo rechnet mit Live-Bedingungen (Annahmen, siehe LIVE in `bot.js`): 2 bis 5 s Verzögerung, 10 % Fehlkäufe, 2 % schlechterer Kaufpreis, 1 % schlechterer Verkaufspreis, 0,0015 SOL Netzwerkkosten je Order. Rohdaten der letzten 20 Tage liegen gepackt in `archiv`.

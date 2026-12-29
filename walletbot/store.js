@@ -14,6 +14,11 @@ const minutesFile = (dir, p) => path.join(dir, 'historie', p + '.json');
 function analysePeriod(dir, p, minutes) { // in eigenem Thread, damit der Handel weiterläuft
   return new Promise((ok, bad) => { const w = new Worker(__filename, { workerData: { dir, p, minutes } }); w.on('message', ok); w.on('error', bad); w.on('exit', c => c && bad(new Error('Auswertung abgebrochen (' + c + ')'))); });
 }
+async function archive(dir, p, raw) { // Rohdaten gepackt aufheben (letzte 20 Tage), um das Modell später neu zu trainieren
+  const a = path.join(dir, 'archiv'); fs.mkdirSync(a, { recursive: true });
+  await require('stream/promises').pipeline(fs.createReadStream(raw), require('zlib').createGzip({ level: 6 }), fs.createWriteStream(path.join(a, p + '.f64.gz')));
+  for (const f of fs.readdirSync(a).sort((x, y) => parseInt(x) - parseInt(y)).slice(0, -40)) fs.unlinkSync(path.join(a, f));
+}
 function loadHistory(dir, now) { // letzte 10 Abschnitte, höchstens 7 Tage alt
   const h = path.join(dir, 'historie'), cur = Math.floor(now / PERIOD); if (!fs.existsSync(h)) return { periods: [], hours: 0 };
   const ids = fs.readdirSync(h).filter(f => f.endsWith('.json')).map(f => +f.slice(0, -5)).filter(p => p < cur && p >= cur - 14).sort((a, b) => a - b).slice(-10);
@@ -33,7 +38,7 @@ if (!isMainThread && workerData && workerData.p !== undefined) {
   }
   const w = []; for (const [u, v] of out.wal) w.push(u, ...v); const c = []; for (const [u, v] of out.cre) c.push(u, ...v);
   fs.writeFileSync(path.join(h, p + '.w'), Buffer.from(Float64Array.from(w).buffer)); fs.writeFileSync(path.join(h, p + '.c'), Buffer.from(Float64Array.from(c).buffer));
-  fs.writeFileSync(minutesFile(dir, p), JSON.stringify({ minutes, trades: T.length / COLS, wallets: out.wal.size })); fs.unlinkSync(raw);
-  parentPort.postMessage({ trades: T.length / COLS, wallets: out.wal.size });
+  fs.writeFileSync(minutesFile(dir, p), JSON.stringify({ minutes, trades: T.length / COLS, wallets: out.wal.size }));
+  archive(dir, p, raw).catch(e => console.log('Archiv: ' + e.message)).then(() => { fs.rmSync(raw, { force: true }); parentPort.postMessage({ trades: T.length / COLS, wallets: out.wal.size }); });
 }
 module.exports = { Recorder, analysePeriod, loadHistory, PERIOD };

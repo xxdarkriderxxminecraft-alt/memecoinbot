@@ -169,6 +169,7 @@ const DEFAULTS = {
   startSol: 2, sizeSol: 0.2, maxPct: 0.10, // je Trade höchstens 10 % des Kontos
   maxPos: 10, threshold: 0.04, latencySlots: 5, maxSlip: 0.20, takeProfit: 2.0, stopLoss: 0.5, maxHoldSec: 3600,
   curveExit: 108, txSol: 0.00075, minFeeBps: 125, maxDayLoss: 0.35,
+  extraSlots: 0, failRate: 0, worseBuy: 0, worseSell: 0, // Zuschläge für Live-Bedingungen, in bot.js eingeschaltet
 };
 class Bot {
   constructor({ model, history, cfg = {}, onEvent = () => {}, trading = true }) {
@@ -208,7 +209,7 @@ class Bot {
     if (!this.trading || a.pos.length + this.orders.filter(o => o.side === 'buy').length >= this.cfg.maxPos) return;
     if (eq < a.dayStart * (1 - this.cfg.maxDayLoss)) return; // Notbremse: heute genug verloren
     const sol = Math.min(this.cfg.sizeSol, eq * this.cfg.maxPct); if (sol < 0.02 || a.cash < sol + 0.01) return;
-    this.orders.push({ side: 'buy', mint: tk.mint, sol, ref: e.p, slot: e.slot, score });
+    this.orders.push({ side: 'buy', mint: tk.mint, sol, ref: e.p, slot: e.slot + this.extra(), score });
   }
   // letzter bekannter Pool-Zustand (nach einem Neustart aus der gespeicherten Position)
   state(tk, pos) { return (tk && tk.tr[tk.tr.length - 1]) || pos.st; }
@@ -216,14 +217,14 @@ class Bot {
   fill(o) {
     const tk = this.tokens.get(o.mint), a = this.acct, c = this.cfg; if (!tk && !o.pos) return; const e = this.state(tk, o.pos), fee = this.fee(e);
     if (o.side === 'buy') {
-      if (e.rt <= 0 || e.vs > 112 || e.p / o.ref > 1 + c.maxSlip) { a.cash -= c.txSol; a.realized -= c.txSol; a.fails++; this.onEvent('fail', { mint: o.mint, name: tk.name, t: this.t }); return; }
-      const inn = o.sol / (1 + fee), tok = e.vt - e.vs * e.vt / (e.vs + inn);
+      if (Math.random() < c.failRate || e.rt <= 0 || e.vs > 112 || e.p / o.ref > 1 + c.maxSlip) { a.cash -= c.txSol; a.realized -= c.txSol; a.fails++; this.onEvent('fail', { mint: o.mint, name: tk.name, t: this.t }); return; }
+      const inn = o.sol / (1 + fee), tok = (e.vt - e.vs * e.vt / (e.vs + inn)) * (1 - c.worseBuy);
       a.cash -= o.sol + c.txSol; a.fees += o.sol - inn + c.txSol;
       const pos = { mint: o.mint, name: tk.name || '', sol: o.sol, tok, p0: e.p, t: this.t, score: o.score, last: e.p, st: { vs: e.vs, vt: e.vt, rt: e.rt, fb: e.fb, p: e.p } };
       a.pos.push(pos); this.onEvent('buy', pos);
     } else {
       const pos = o.pos, i = a.pos.indexOf(pos); if (i < 0) return;
-      let gross = e.vs - e.vs * e.vt / (e.vt + pos.tok); if (e.rt <= 0) gross *= 0.9; // Coin schon graduiert: vorsichtiger Abschlag
+      let gross = (e.vs - e.vs * e.vt / (e.vt + pos.tok)) * (1 - c.worseSell); if (e.rt <= 0) gross *= 0.9; // Coin schon graduiert: vorsichtiger Abschlag
       const net = gross * (1 - fee) - c.txSol, pnl = net - pos.sol - c.txSol;
       a.pos.splice(i, 1); a.cash += net; a.realized += pnl; a.fees += gross * fee + c.txSol; a.n++; if (pnl > 0) a.wins++;
       const eq = this.equity(); if (eq > a.peak) a.peak = eq;
@@ -231,7 +232,8 @@ class Bot {
       a.trades.push(tr); if (a.trades.length > 5000) a.trades.splice(0, 1000); this.onEvent('sell', tr);
     }
   }
-  sell(pos, why, slot) { if (pos.selling) return; pos.selling = true; this.orders.push({ side: 'sell', mint: pos.mint, pos, why, slot }); }
+  sell(pos, why, slot) { if (pos.selling) return; pos.selling = true; this.orders.push({ side: 'sell', mint: pos.mint, pos, why, slot: slot + this.extra() }); }
+  extra() { return Math.floor(Math.random() * this.cfg.extraSlots); }
   checkExit(tk) {
     if (!tk.traded) return; const e = tk.tr[tk.tr.length - 1], c = this.cfg;
     for (const pos of this.acct.pos) if (pos.mint === tk.mint) {

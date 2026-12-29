@@ -10,21 +10,24 @@ const load = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(DATA,
 const save = (f, v) => { const p = path.join(DATA, f); fs.writeFileSync(p + '.tmp', JSON.stringify(v)); fs.renameSync(p + '.tmp', p); };
 const conf = load('config.json', {}), PORT = +(process.env.WB_PORT || conf.port || 8790);
 const URLS = conf.rpc || require('./quellen.js');
-const MIN_HOURS = conf.minHours || 60, FULL_HOURS = 110; // Lernzeit laut Backtest: ab ~5 Tagen volle Güte
+const MIN_HOURS = conf.minHours || 60;
 const nowS = () => Math.floor(Date.now() / 1000);
 
 const log = []; const say = m => { log.unshift({ t: nowS(), m }); if (log.length > 200) log.pop(); console.log(new Date().toISOString().slice(0, 19), m); };
+// Live-Bedingungen für die Demo (Annahmen): 2 bis 5 s Verzögerung, 10 % Fehlkäufe, schlechtere Preise, doppelte Netzwerkkosten.
+// Schwelle 8 %: schwächere Signale tragen diese Kosten im Backtest nicht.
+const LIVE = { threshold: 0.08, extraSlots: 8, failRate: 0.1, worseBuy: 0.02, worseSell: 0.01, txSol: 0.0015 };
 const model = new Model(JSON.parse(fs.readFileSync(path.join(__dirname, 'model.json'))));
 let hist = loadHistory(DATA, nowS());
 const addr = new Map(), curve = load('curve.json', []);
-const bot = new Bot({ model, history: new History(hist.periods), cfg: conf.bot || {}, onEvent: (k, x) => {
+const bot = new Bot({ model, history: new History(hist.periods), cfg: { ...LIVE, ...conf.bot }, onEvent: (k, x) => {
   const n = x.name || '?', p = v => (v * 100).toFixed(1).replace('.', ',') + ' %';
-  if (k === 'buy') say(`Kauf ${n} für ${x.sol.toFixed(2)} SOL (Erwartung ${p(x.score)})`); else if (k === 'sell') say(`Verkauf ${n}: ${p(x.ret)} (${x.why})`); else if (k === 'fail') say(`Kauf ${n} abgebrochen, Preis zu stark gestiegen`);
+  if (k === 'buy') say(`Kauf ${n} für ${x.sol.toFixed(2)} SOL (Erwartung ${p(x.score)})`); else if (k === 'sell') say(`Verkauf ${n}: ${p(x.ret)} (${x.why})`); else if (k === 'fail') say(`Kauf ${n} fehlgeschlagen`);
   if (k !== 'signal') persist();
 } });
 const sv = load('konto.json', null); if (sv) { bot.acct = sv; for (const p of sv.pos) { delete p.selling; bot.create(p.mint); const tk = bot.tokens.get(p.mint); tk.traded = true; tk.born = nowS(); tk.name = p.name; addr.set(p.mint, p.addr); } }
 function persist() { for (const p of bot.acct.pos) p.addr = p.addr || addr.get(p.mint); save('konto.json', bot.acct); }
-function ready() { bot.trading = hist.hours >= MIN_HOURS; bot.cfg.threshold = (conf.bot && conf.bot.threshold) || (hist.hours < FULL_HOURS ? 0.06 : 0.04); }
+function ready() { bot.trading = hist.hours >= MIN_HOURS; }
 ready();
 
 const rec = new Recorder(DATA); let period = Math.floor(nowS() / PERIOD), minutes = new Set(load('minuten.json', { p: period, m: [] }).p === period ? load('minuten.json', { m: [] }).m : []);
