@@ -169,6 +169,7 @@ const DEFAULTS = {
   startSol: 2, sizeSol: 0.2, maxPct: 0.10, // je Trade höchstens 10 % des Kontos
   maxPos: 10, threshold: 0.04, latencySlots: 5, maxSlip: 0.20, takeProfit: 2.0, stopLoss: 0.5, maxHoldSec: 3600,
   curveExit: 108, txSol: 0.00075, minFeeBps: 125, maxDayLoss: 0.35,
+  growPct: 0, growMax: 0.5, // Einsatz wächst mit dem Konto: mindestens sizeSol, sonst growPct vom Konto, höchstens growMax
   extraSlots: 0, failRate: 0, worseBuy: 0, worseSell: 0, // Zuschläge für Live-Bedingungen, in bot.js eingeschaltet
 };
 class Bot {
@@ -208,7 +209,7 @@ class Bot {
     this.onEvent('signal', { mint: tk.mint, name: tk.name, score, t: e.t, price: e.p });
     if (!this.trading || a.pos.length + this.orders.filter(o => o.side === 'buy').length >= this.cfg.maxPos) return;
     if (eq < a.dayStart * (1 - this.cfg.maxDayLoss)) return; // Notbremse: heute genug verloren
-    const sol = Math.min(this.cfg.sizeSol, eq * this.cfg.maxPct); if (sol < 0.02 || a.cash < sol + 0.01) return;
+    const c = this.cfg, sol = Math.min(Math.max(c.sizeSol, Math.min(c.growPct * eq, c.growMax)), eq * c.maxPct); if (sol < 0.02 || a.cash < sol + 0.01) return;
     this.orders.push({ side: 'buy', mint: tk.mint, sol, ref: e.p, slot: e.slot + this.extra(), score });
   }
   // letzter bekannter Pool-Zustand (nach einem Neustart aus der gespeicherten Position)

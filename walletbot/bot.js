@@ -16,7 +16,7 @@ const nowS = () => Math.floor(Date.now() / 1000);
 const log = []; const say = m => { log.unshift({ t: nowS(), m }); if (log.length > 200) log.pop(); console.log(new Date().toISOString().slice(0, 19), m); };
 // Live-Bedingungen für die Demo (Annahmen): 2 bis 5 s Verzögerung, 10 % Fehlkäufe, schlechtere Preise, doppelte Netzwerkkosten.
 // Schwelle 8 %: schwächere Signale tragen diese Kosten im Backtest nicht.
-const LIVE = { threshold: 0.08, extraSlots: 8, failRate: 0.1, worseBuy: 0.02, worseSell: 0.01, txSol: 0.0015 };
+const LIVE = { threshold: 0.08, growPct: 0.04, growMax: 0.5, extraSlots: 8, failRate: 0.1, worseBuy: 0.02, worseSell: 0.01, txSol: 0.0015 };
 const model = new Model(JSON.parse(fs.readFileSync(path.join(__dirname, 'model.json'))));
 let hist = loadHistory(DATA, nowS());
 const addr = new Map(), curve = load('curve.json', []);

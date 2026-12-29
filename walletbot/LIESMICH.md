@@ -11,7 +11,7 @@ Keine Wallet, keine Keys, keine echten Orders.
 Ausgewertet wird immer um 01:00 und 13:00 Uhr (Winterzeit). Auf einem Server: `node bot.js`, etwa 1 GB freier Arbeitsspeicher.
 
 ## Regeln
-- Kauf: Modell erwartet mehr als 8 % Gewinn nach Kosten (schwächere Signale tragen Live-Kosten nicht), 0,2 SOL, höchstens 10 % des Kontos, höchstens 10 Positionen
+- Kauf: Modell erwartet mehr als 8 % Gewinn nach Kosten (schwächere Signale tragen Live-Kosten nicht), 0,2 SOL (ab 5 SOL Kontostand 4 % vom Konto, höchstens 0,5 SOL), höchstens 10 % des Kontos, höchstens 10 Positionen
 - Verkauf: +200 %, −50 %, kurz vor der Graduation oder nach 1 Stunde
 - Stopp für den Tag bei 35 % Tagesverlust
 - Simuliert: 1,25 % Gebühr je Richtung, eigener Preiseinfluss, 5 Slots (rund 2 s) Verzögerung, Abbruch bei über 20 % Slippage
