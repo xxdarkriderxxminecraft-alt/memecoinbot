@@ -30,6 +30,11 @@ function persist() { for (const p of bot.acct.pos) p.addr = p.addr || addr.get(p
 function ready() { bot.trading = hist.hours >= MIN_HOURS; }
 ready();
 
+// Warum endete der letzte Lauf? Ohne Eintrag in ende.json wurde er hart abgebrochen (meist Speicher voll oder Server-Neustart).
+const memory = () => { const m = process.memoryUsage(); return { heap: Math.round(m.heapUsed / 1e6), rss: Math.round(m.rss / 1e6), limit: Math.round(require('v8').getHeapStatistics().heap_size_limit / 1e6) }; };
+const lebt = load('lebt.json', null), ende = load('ende.json', null), starts = load('starts.json', []);
+starts.push({ t: nowS(), ende: ende ? ende.why : 'hart abgebrochen', lebt }); save('starts.json', starts.slice(-50)); fs.rmSync(path.join(DATA, 'ende.json'), { force: true });
+
 const rec = new Recorder(DATA); let period = Math.floor(nowS() / PERIOD), minutes = new Set(load('minuten.json', { p: period, m: [] }).p === period ? load('minuten.json', { m: [] }).m : []);
 const feedLog = [];
 const secs = { last: 0, min: 0, n: 0 };
@@ -71,12 +76,12 @@ setInterval(() => { bot.t = Math.max(bot.t, nowS() - 5); bot.timeouts(); if (bot
 setInterval(() => {
   bot.prune(); for (const k of addr.keys()) if (!bot.tokens.has(k) && !bot.acct.trades.slice(-200).some(t => t.mint === k)) addr.delete(k);
   const last = curve[curve.length - 1]; if (!last || nowS() - last[0] >= 300) { curve.push([nowS(), +bot.equity().toFixed(4)]); if (curve.length > 9000) curve.splice(0, 3000); save('curve.json', curve); }
-  save('minuten.json', { p: period, m: [...minutes] }); persist();
+  save('minuten.json', { p: period, m: [...minutes] }); persist(); save('lebt.json', { t: nowS(), up: Math.round(require('os').uptime()), ...memory() });
 }, 60000);
 
 function status() {
   const a = bot.acct, r = a.trades.map(t => t.ret), day = nowS() - 86400, D = a.trades.filter(t => t.t1 > day);
-  return { demo: true, sources: feed.lines.map(l => ({ host: l.host, state: l.state })), feed: feed.live() + ' von ' + feed.lines.length + ' Quellen verbunden', complete: st.chk ? st.ok / st.chk : null, gaps: st.gaps, coins: st.made, broken: st.broken, mb: feed.bytes / 1e6, rate: st.rate, lag: st.lag, hours: hist.hours + minutes.size / 60, histHours: hist.hours, minHours: MIN_HOURS, trading: bot.trading, wallets: bot.history.idx.size, tokens: bot.tokens.size, decisions: bot.stats.decisions, signals: bot.stats.signals,
+  return { demo: true, memory: memory(), starts: starts.slice(-10), sources: feed.lines.map(l => ({ host: l.host, state: l.state })), feed: feed.live() + ' von ' + feed.lines.length + ' Quellen verbunden', complete: st.chk ? st.ok / st.chk : null, gaps: st.gaps, coins: st.made, broken: st.broken, mb: feed.bytes / 1e6, rate: st.rate, lag: st.lag, hours: hist.hours + minutes.size / 60, histHours: hist.hours, minHours: MIN_HOURS, trading: bot.trading, wallets: bot.history.idx.size, tokens: bot.tokens.size, decisions: bot.stats.decisions, signals: bot.stats.signals,
     start: bot.cfg.startSol, equity: bot.equity(), n: a.n, wins: a.wins, fails: a.fails, fees: a.fees, avg: r.length ? r.reduce((x, y) => x + y, 0) / r.length : null, dayN: D.length, dayPnl: D.reduce((x, y) => x + y.pnl, 0),
     pos: a.pos.map(p => ({ name: p.name, addr: addr.get(p.mint) || p.addr, sol: p.sol, ret: p.last / p.p0 - 1, t: p.t })), trades: a.trades.slice(-60).reverse().map(t => ({ ...t, addr: addr.get(t.mint) })), log: log.slice(0, 40), curve: curve.filter((_, i) => i % Math.ceil(curve.length / 400 || 1) === 0) };
 }
@@ -92,6 +97,7 @@ http.createServer((q, s) => { // nur lokal erreichbar
   if (q.url === '/api') { s.setHeader('content-type', 'application/json'); return s.end(JSON.stringify(status())); }
   if (q.url === '/') { s.setHeader('content-type', 'text/html; charset=utf-8'); return s.end(PAGE); } s.statusCode = 404; s.end();
 }).listen(PORT, '127.0.0.1', () => say('Oberfläche: http://localhost:' + PORT));
-const stop = () => { try { rec.flush(period); persist(); save('minuten.json', { p: period, m: [...minutes] }); } catch (e) {} process.exit(0); };
+const stop = () => { try { save('ende.json', { t: nowS(), why: 'sauber beendet' }); rec.flush(period); persist(); save('minuten.json', { p: period, m: [...minutes] }); } catch (e) {} process.exit(0); };
+process.on('uncaughtExceptionMonitor', e => { try { save('ende.json', { t: nowS(), why: 'Fehler: ' + String(e && e.stack || e).slice(0, 600) }); } catch (x) {} });
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
 leftovers().then(() => feed.start());

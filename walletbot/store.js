@@ -19,13 +19,14 @@ async function archive(dir, p, raw) { // Rohdaten gepackt aufheben (letzte 20 Ta
   await require('stream/promises').pipeline(fs.createReadStream(raw), require('zlib').createGzip({ level: 6 }), fs.createWriteStream(path.join(a, p + '.f64.gz')));
   for (const f of fs.readdirSync(a).sort((x, y) => parseInt(x) - parseInt(y)).slice(0, -40)) fs.unlinkSync(path.join(a, f));
 }
+// Zeilen [Schlüssel, [Werte]] erst beim Durchlaufen lesen: alle Abschnitte gleichzeitig im Speicher brauchten über 100 MB
+const rows = (file, n) => ({ *[Symbol.iterator]() { const a = f64(file); for (let i = 0; i < a.length; i += n) yield [a[i], a.subarray(i + 1, i + n)]; } });
 function loadHistory(dir, now) { // letzte 10 Abschnitte, höchstens 7 Tage alt
   const h = path.join(dir, 'historie'), cur = Math.floor(now / PERIOD); if (!fs.existsSync(h)) return { periods: [], hours: 0 };
   const ids = fs.readdirSync(h).filter(f => f.endsWith('.json')).map(f => +f.slice(0, -5)).filter(p => p < cur && p >= cur - 14).sort((a, b) => a - b).slice(-10);
   let minutes = 0; const periods = ids.map(p => {
-    minutes += JSON.parse(fs.readFileSync(minutesFile(dir, p))).minutes; const wal = new Map(), cre = new Map(), w = f64(path.join(h, p + '.w')), c = f64(path.join(h, p + '.c'));
-    for (let i = 0; i < w.length; i += 7) wal.set(w[i], [w[i + 1], w[i + 2], w[i + 3], w[i + 4], w[i + 5], w[i + 6]]);
-    for (let i = 0; i < c.length; i += 4) cre.set(c[i], [c[i + 1], c[i + 2], c[i + 3]]); return { wal, cre };
+    minutes += JSON.parse(fs.readFileSync(minutesFile(dir, p))).minutes;
+    return { wal: rows(path.join(h, p + '.w'), 7), cre: rows(path.join(h, p + '.c'), 4) };
   });
   return { periods, hours: minutes / 60 };
 }
